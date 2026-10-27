@@ -1,0 +1,284 @@
+
+import hashlib
+
+from sqlalchemy import text
+
+from app.routers import adjuntos
+
+
+ORIGEN = {
+    "Origin": "http://127.0.0.1:8000"
+}
+
+
+def iniciar_sesion(cliente, usuario):
+    """
+    Utiliza una sesion real de prueba,
+    registrada previamente en PostgreSQL.
+    """
+    cliente.cookies.clear()
+    cliente.cookies.set(
+        "mh_session",
+        usuario["token"]
+    )
+
+
+# ==========================================
+# PRUEBA 1: NOTAS INTERNAS
+# ==========================================
+
+def test_usuario_no_crea_nota_interna(
+    entorno_ticket
+):
+    cliente = entorno_ticket["cliente"]
+
+    iniciar_sesion(
+        cliente,
+        entorno_ticket["solicitante"]
+    )
+
+    respuesta = cliente.post(
+        f"/api/tickets/{entorno_ticket['ticket_id']}/mensajes",
+        headers=ORIGEN,
+        json={
+            "contenido": "Nota interna no autorizada",
+            "visibilidad": "INTERNO"
+        }
+    )
+
+    assert respuesta.status_code == 403
+
+
+# ==========================================
+# PRUEBA 2: ADJUNTOS DE TICKETS AJENOS
+# ==========================================
+
+def test_usuario_no_consulta_adjuntos_ajenos(
+    entorno_ticket
+):
+    cliente = entorno_ticket["cliente"]
+
+    iniciar_sesion(
+        cliente,
+        entorno_ticket["ajeno"]
+    )
+
+    respuesta = cliente.get(
+        f"/api/tickets/{entorno_ticket['ticket_id']}/adjuntos"
+    )
+
+    assert respuesta.status_code == 404
+
+
+# ==========================================
+# PRUEBA 3: DESCARGA DE ADJUNTOS INTERNOS
+# ==========================================
+
+def test_adjunto_interno_protegido(
+    entorno_ticket,
+    monkeypatch,
+    tmp_path
+):
+    """
+    Usa una carpeta temporal de pytest,
+    sin escribir en storage/private.
+
+    Verifica que el tecnico pueda descargar
+    un PDF interno y el solicitante no.
+    """
+
+    cliente = entorno_ticket["cliente"]
+    ticket_id = entorno_ticket["ticket_id"]
+
+    # Cambiar almacenamiento SOLO para
+    # esta prueba automatizada.
+    monkeypatch.setattr(
+        adjuntos,
+        "CARPETA",
+        tmp_path
+    )
+
+    # Ingresar como tecnico.
+    iniciar_sesion(
+        cliente,
+        entorno_ticket["tecnico"]
+    )
+
+    # Crear una nota interna real.
+    respuesta_nota = cliente.post(
+        f"/api/tickets/{ticket_id}/mensajes",
+        headers=ORIGEN,
+        json={
+            "contenido": "Diagnostico interno de prueba",
+            "visibilidad": "INTERNO"
+        }
+    )
+
+    assert respuesta_nota.status_code == 201
+
+    mensaje_id = respuesta_nota.json()["datos"]["id"]
+
+    # PDF minimo para probar almacenamiento.
+    contenido_pdf = (
+        b"%PDF-1.4\n"
+        b"1 0 obj\n"
+        b"<< /Type /Catalog >>\n"
+        b"endobj\n"
+        b"%%EOF\n"
+    )
+
+    # Adjuntar al mensaje interno.
+    respuesta_adjunto = cliente.post(
+        f"/api/tickets/{ticket_id}/adjuntos",
+        headers=ORIGEN,
+        data={
+            "mensaje_id": str(mensaje_id)
+        },
+        files={
+            "archivo": (
+                "diagnostico_qa.pdf",
+                contenido_pdf,
+                "application/pdf"
+            )
+        }
+    )
+
+    assert respuesta_adjunto.status_code == 201
+
+    adjunto_id = respuesta_adjunto.json()[
+        "adjunto_id"
+    ]
+
+    ruta_descarga = (
+        f"/api/tickets/{ticket_id}/adjuntos/{adjunto_id}"
+    )
+
+    # El tecnico si debe poder descargarlo.
+    respuesta_tecnico = cliente.get(ruta_descarga)
+
+    assert respuesta_tecnico.status_code == 200
+    assert respuesta_tecnico.content == contenido_pdf
+
+    # Cambiar a la cuenta del solicitante.
+    iniciar_sesion(
+        cliente,
+        entorno_ticket["solicitante"]
+    )
+
+    # El archivo tampoco debe aparecer
+    # en el listado de adjuntos.
+    respuesta_lista = cliente.get(
+        f"/api/tickets/{ticket_id}/adjuntos"
+    )
+
+    assert respuesta_lista.status_code == 200
+
+    ids_visibles = {
+        archivo["id"]
+        for archivo in respuesta_lista.json()["adjuntos"]
+    }
+
+    assert adjunto_id not in ids_visibles
+
+    # Ni puede descargarse conociendo su ID.
+    respuesta_usuario = cliente.get(ruta_descarga)
+
+    assert respuesta_usuario.status_code == 404
+
+
+# ==========================================
+# PRUEBA 4: SESIONES REVOCADAS
+# ==========================================
+
+def test_sesion_revocada_no_accede(
+    entorno_ticket
+):
+    cliente = entorno_ticket["cliente"]
+    conexion = entorno_ticket["conexion"]
+    usuario = entorno_ticket["tecnico"]
+
+    iniciar_sesion(cliente, usuario)
+
+    # Antes de revocar, la sesion funciona.
+    respuesta_inicial = cliente.get(
+        "/api/auth/me"
+    )
+
+    assert respuesta_inicial.status_code == 200
+
+    # Revocar la sesion dentro de la
+    # transaccion temporal de pytest.
+    token_hash = hashlib.sha256(
+        usuario["token"].encode("utf-8")
+    ).hexdigest()
+
+    resultado = conexion.execute(
+        text("""
+            UPDATE sesiones_usuario
+            SET revocado_en = NOW()
+            WHERE token_hash = :token_hash
+        """),
+        {"token_hash": token_hash}
+    )
+
+    assert resultado.rowcount == 1
+
+    # La cookie sigue existiendo,
+    # pero su token ya esta revocado.
+    respuesta_final = cliente.get(
+        "/api/auth/me"
+    )
+
+    assert respuesta_final.status_code == 401
+
+
+# ==========================================
+# PRUEBA 5: TICKETS CERRADOS
+# ==========================================
+
+def test_ticket_cerrado_no_admite_cambios(
+    entorno_ticket
+):
+    cliente = entorno_ticket["cliente"]
+    conexion = entorno_ticket["conexion"]
+    ticket_id = entorno_ticket["ticket_id"]
+
+    # Cerrar temporalmente el ticket.
+    conexion.execute(
+        text("""
+            UPDATE tickets
+            SET estado = 'CERRADO'
+            WHERE id = :ticket_id
+        """),
+        {"ticket_id": ticket_id}
+    )
+
+    iniciar_sesion(
+        cliente,
+        entorno_ticket["tecnico"]
+    )
+
+    # No debe aceptar nuevos mensajes.
+    respuesta_mensaje = cliente.post(
+        f"/api/tickets/{ticket_id}/mensajes",
+        headers=ORIGEN,
+        json={
+            "contenido": "Intento posterior al cierre",
+            "visibilidad": "PUBLICO"
+        }
+    )
+
+    assert respuesta_mensaje.status_code == 409
+
+    # Tampoco debe permitir regresar
+    # directamente a EN_PROGRESO.
+    respuesta_estado = cliente.patch(
+        f"/api/tickets/{ticket_id}/estado",
+        headers=ORIGEN,
+        json={
+            "estado": "EN_PROGRESO",
+            "motivo": "Intento de reabrir ticket cerrado"
+        }
+    )
+
+    assert respuesta_estado.status_code == 409

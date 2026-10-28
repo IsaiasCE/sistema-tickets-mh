@@ -62,6 +62,12 @@ class Usuario(Base):
         Boolean
     )
 
+    correo_verificado_en: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    email_alertas_tickets: Mapped[bool] = mapped_column(Boolean, default=True)
+
     # Fechas.
     ultimo_acceso: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),

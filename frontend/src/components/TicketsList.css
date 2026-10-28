@@ -1,0 +1,365 @@
+/* ==========================================
+   LISTADO DE TICKETS - MARTINEZ HNOS.
+   ========================================== */
+
+.tk-contenedor {
+    width: 100%;
+    background: white;
+    border: 1px solid #e5ebf4;
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.tk-encabezado {
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.tk-etiqueta {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #3159ac;
+}
+
+.tk-encabezado h2 {
+    margin: 9px 0;
+    font-size: 23px;
+    color: #182943;
+}
+
+.tk-encabezado p {
+    color: #8592a6;
+    font-size: 13px;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.tk-actualizar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 11px 16px;
+    border: 1px solid #dce5f3;
+    background: white;
+    border-radius: 9px;
+    color: #3159ac;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.tk-actualizar:hover {
+    background: #f0f5ff;
+}
+
+.tk-actualizar:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+/* FILTROS */
+
+.tk-filtros {
+    display: grid;
+    grid-template-columns: minmax(200px, 1fr) 180px 180px;
+    gap: 12px;
+    padding: 20px 28px;
+    background: #fbfcff;
+    border-top: 1px solid #edf0f5;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.tk-busqueda {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin: 0;
+}
+
+.tk-busqueda svg {
+    position: absolute;
+    left: 13px;
+    color: #97a4b6;
+    pointer-events: none;
+}
+
+.tk-busqueda input,
+.tk-filtros select {
+    height: 43px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0 13px;
+    border: 1px solid #dce4f0;
+    border-radius: 9px;
+    background: white;
+    font-size: 13px;
+    color: #34445d;
+    outline: none;
+}
+
+.tk-busqueda input {
+    padding-left: 40px;
+}
+
+.tk-busqueda input:focus,
+.tk-filtros select:focus {
+    border-color: #4976c7;
+    box-shadow: 0 0 0 3px rgba(73, 118, 199, 0.1);
+}
+
+/* TABLA */
+
+.tk-tabla-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.tk-tabla {
+    width: 100%;
+    min-width: 730px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.tk-tabla th {
+    background: #f8fafd;
+    color: #8592a6;
+    text-transform: uppercase;
+    font-size: 10px;
+    letter-spacing: 0.7px;
+    font-weight: 800;
+    padding: 15px 18px;
+    white-space: nowrap;
+}
+
+.tk-tabla td {
+    padding: 20px 18px;
+    border-top: 1px solid #edf0f5;
+    font-size: 13px;
+    color: #51637c;
+}
+
+.tk-tabla tbody tr:hover {
+    background: #fafcff;
+}
+
+.tk-ticket-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 210px;
+}
+
+.tk-ticket-info strong {
+    display: block;
+    font-size: 13px;
+    color: #2c55a8;
+    margin-bottom: 6px;
+}
+
+.tk-ticket-info span {
+    display: block;
+    max-width: 300px;
+    color: #5b6b82;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.tk-icono {
+    width: 37px;
+    height: 37px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #edf3ff;
+    color: #3764b8;
+    border-radius: 10px;
+}
+
+/* ESTADOS */
+
+.tk-estado {
+    display: inline-block;
+    border-radius: 7px;
+    padding: 7px 10px;
+    white-space: nowrap;
+    background: #eaf0ff;
+    color: #3459a5;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.tk-estado[data-estado="NUEVO"] {
+    background: #eaf0ff;
+    color: #3159ab;
+}
+
+.tk-estado[data-estado="ASIGNADO"] {
+    background: #e7edff;
+    color: #3c58a6;
+}
+
+.tk-estado[data-estado="EN_PROGRESO"] {
+    background: #e8f6ee;
+    color: #267248;
+}
+
+.tk-estado[data-estado="EN_ESPERA_USUARIO"] {
+    background: #fff3dc;
+    color: #9b6517;
+}
+
+.tk-estado[data-estado="SOLUCION_PROPUESTA"] {
+    background: #ede9ff;
+    color: #6551a6;
+}
+
+.tk-estado[data-estado="REABIERTO"] {
+    background: #fff0dd;
+    color: #a86c21;
+}
+
+.tk-estado[data-estado="CERRADO"] {
+    background: #e6f5ec;
+    color: #267249;
+}
+
+.tk-estado[data-estado="CANCELADO"] {
+    background: #f1f2f5;
+    color: #768194;
+}
+
+.tk-prioridad {
+    font-size: 12px;
+    font-weight: 700;
+    color: #465875;
+}
+
+/* MENSAJES Y PIE */
+
+.tk-vacio {
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    color: #8393ab;
+    padding: 30px;
+}
+
+.tk-vacio h3 {
+    margin: 4px 0 0;
+    color: #34465f;
+    font-size: 17px;
+}
+
+.tk-vacio p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.tk-error {
+    margin: 15px 28px;
+    padding: 15px;
+    background: #fff0f0;
+    color: #ad3333;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.tk-pie {
+    padding: 18px 28px;
+    border-top: 1px solid #edf0f5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+    color: #8693a7;
+    font-size: 12px;
+}
+
+.tk-api {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    color: #4772b9;
+}
+
+.tk-paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+    .tk-filtros {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .tk-busqueda {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 550px) {
+    .tk-encabezado {
+        padding: 22px;
+    }
+
+    .tk-filtros {
+        padding: 16px;
+        grid-template-columns: 1fr;
+    }
+
+    .tk-busqueda {
+        grid-column: auto;
+    }
+
+    .tk-pie {
+        padding: 17px;
+    }
+}
+
+.tk-abrir-ticket {
+    display: inline-block;
+    padding: 0;
+    margin: 0 0 6px;
+    border: none;
+    background: transparent;
+    color: #2c55a8;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.tk-abrir-ticket:hover {
+    text-decoration: underline;
+}
+
+.tk-abrir-ticket:focus-visible {
+    outline: 2px solid #4976c7;
+    outline-offset: 4px;
+}
+
+.tk-contenedor { background: #f9fbff; border-color: #cddbee; }
+.tk-encabezado { background: linear-gradient(110deg, #e5eefc, #f7faff); }
+.tk-filtros { background: #eaf1fb; border-color: #cfddf0; }
+.tk-tabla th { background: #dce8f7; color: #405b80; }
+.tk-tabla tbody tr:nth-child(even) { background: #f0f5fc; }

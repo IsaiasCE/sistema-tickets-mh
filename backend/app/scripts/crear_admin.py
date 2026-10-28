@@ -100,7 +100,8 @@ def crear_administrador():
                         correo_electronico,
                         password_hash,
                         activo,
-                        debe_cambiar_password
+                        debe_cambiar_password,
+                        correo_verificado_en
                     )
                     VALUES (
                         :ci,
@@ -108,7 +109,8 @@ def crear_administrador():
                         :correo,
                         :password_hash,
                         TRUE,
-                        TRUE
+                        TRUE,
+                        NOW()
                     )
                     RETURNING id
                 """),

@@ -93,6 +93,7 @@ def obtener_usuario_actual(
               AND s.revocado_en IS NULL
               AND s.expira_en > NOW()
               AND u.activo = TRUE
+              AND u.correo_verificado_en IS NOT NULL
         """),
         {"token_hash": token_hash}
     ).mappings().first()

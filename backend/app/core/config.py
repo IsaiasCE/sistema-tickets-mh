@@ -33,6 +33,20 @@ class Settings(BaseSettings):
     session_hours: int = 12
     session_cookie_secure: bool = False
 
+    # file guarda el mensaje solo en el servidor local; smtp entrega correo real.
+    email_mode: str = "file"
+    email_outbox_dir: str = "storage/private/mail_outbox"
+    email_from: str = "Sistema de Tickets <no-reply@localhost>"
+    frontend_base_url: str = "https://markers-hits-register-cutting.trycloudflare.com"
+    access_link_minutes: int = 30
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_ssl: bool = False
+    ticket_email_max_per_minute: int = 20
+    ticket_email_allow_local_url: bool = False
+
     # Origenes autorizados para realizar solicitudes.
     trusted_origins: str = (
         "http://127.0.0.1:8000,"

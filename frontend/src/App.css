@@ -1,0 +1,296 @@
+
+.contenedor {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 18px;
+  background:
+    radial-gradient(circle at 15% 10%, #dbe8ff 0%, transparent 35%),
+    linear-gradient(135deg, #eef3fa, #e6ecf6);
+  font-family: Inter, Arial, sans-serif;
+  color: #15233d;
+}
+
+.tarjeta {
+  background: #ffffff;
+  border: 1px solid #e9edf4;
+  border-radius: 22px;
+  box-shadow: 0 18px 55px rgba(18, 42, 86, 0.1);
+}
+
+.acceso {
+  width: 100%;
+  max-width: 455px;
+  padding: 40px;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #3659ae;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.marca-icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
+  background: #274b96;
+  color: white;
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+h1 {
+  font-size: 32px;
+  letter-spacing: -0.8px;
+  margin: 33px 0 10px;
+}
+
+.subtitulo {
+  margin: 0 0 30px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: #334155;
+}
+
+input {
+  width: 100%;
+  height: 47px;
+  border-radius: 10px;
+  border: 1px solid #d8e0ed;
+  background: #fbfcff;
+  padding: 0 14px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  outline: none;
+  color: #17243d;
+}
+
+input:focus {
+  border-color: #416ac5;
+  box-shadow: 0 0 0 3px rgba(65, 106, 197, .12);
+}
+
+.campo-password {
+  position: relative;
+}
+
+.campo-password input {
+  padding-right: 90px;
+}
+
+.ver-password {
+  position: absolute;
+  right: 12px;
+  top: 13px;
+  border: 0;
+  color: #3659ae;
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.boton-primario {
+  width: 100%;
+  height: 47px;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  background: #3158ae;
+  cursor: pointer;
+  margin-top: 6px;
+}
+
+.boton-primario:hover {
+  background: #24468e;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.boton-secundario {
+  margin-top: 15px;
+  padding: 11px;
+  border: 0;
+  color: #3659ae;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 600;
+  width: 100%;
+}
+
+.pie-acceso {
+  padding-top: 30px;
+  margin-top: 30px;
+  border-top: 1px solid #e9edf4;
+  text-align: center;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.alerta {
+  padding: 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.error {
+  background: #fff0f0;
+  color: #a12727;
+}
+
+.exito {
+  background: #eaf8ef;
+  color: #17663c;
+}
+
+.ayuda {
+  color: #64748b;
+  font-size: 12px;
+  margin: -6px 0 16px;
+}
+
+.panel {
+  width: 100%;
+  max-width: 750px;
+  padding: 36px;
+}
+
+.panel-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 25px;
+  border-bottom: 1px solid #e9edf4;
+}
+
+.boton-salir {
+  border: 1px solid #d8e0ed;
+  border-radius: 9px;
+  background: white;
+  color: #334155;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.bienvenida {
+  margin: 35px 0;
+}
+
+.eyebrow {
+  color: #3659ae;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.bienvenida h1 {
+  margin: 12px 0;
+}
+
+.bienvenida p {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.6;
+}
+
+.datos-usuario {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.datos-usuario > div {
+  background: #f4f7fc;
+  padding: 20px;
+  border-radius: 12px;
+  min-width: 0;
+}
+
+.datos-usuario span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.datos-usuario strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.datos-usuario .rol {
+  display: inline-block;
+  padding: 6px 10px;
+  background: #e2ebff;
+  color: #284b97;
+  border-radius: 7px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.proximamente {
+  margin-top: 26px;
+  background: #f8fafc;
+  border: 1px dashed #cad6e8;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.proximamente p {
+  font-size: 13px;
+  color: #64748b;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  .acceso, .panel {
+    padding: 25px;
+  }
+
+  .panel-encabezado {
+    flex-wrap: wrap;
+  }
+
+  .datos-usuario {
+    grid-template-columns: 1fr;
+  }
+
+  h1 {
+    font-size: 27px;
+  }
+}

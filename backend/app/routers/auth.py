@@ -1,5 +1,7 @@
 
 import secrets
+import hashlib
+from typing import Any
 from datetime import datetime, timedelta, timezone
 
 from fastapi import (
@@ -10,7 +12,7 @@ from fastapi import (
     Response,
     status
 )
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -26,6 +28,7 @@ from app.core.auth import (
     validar_origen
 )
 from app.database.connection import get_db
+from app.core.account_links import consumir_enlace, emitir_enlace
 
 
 router = APIRouter(
@@ -46,16 +49,38 @@ class Credenciales(BaseModel):
         min_length=5,
         max_length=150
     )
-    contrasena: str = Field(min_length=1)
+    contrasena: Any
 
 
 # DATOS PARA CAMBIAR CONTRASENA
 class CambioPassword(BaseModel):
-    actual: str = Field(min_length=1)
-    nueva: str = Field(
-        min_length=12,
-        max_length=128
-    )
+    actual: Any
+    nueva: Any
+
+
+class SolicitudEnlace(BaseModel):
+    correo_electronico: EmailStr
+
+
+class ConfirmacionEnlace(BaseModel):
+    token: Any
+    tipo: Any
+    nueva: Any
+
+
+def _limitar_solicitud(db: Session, clave: str, maximo: int) -> bool:
+    clave_hash = hashlib.sha256(clave.encode("utf-8")).hexdigest()
+    intentos = db.scalar(text("""
+        INSERT INTO limites_correo (clave_hash, ventana_desde, intentos)
+        VALUES (:clave, NOW(), 1)
+        ON CONFLICT (clave_hash) DO UPDATE SET
+            ventana_desde = CASE WHEN limites_correo.ventana_desde < NOW() - INTERVAL '1 hour'
+                THEN NOW() ELSE limites_correo.ventana_desde END,
+            intentos = CASE WHEN limites_correo.ventana_desde < NOW() - INTERVAL '1 hour'
+                THEN 1 ELSE limites_correo.intentos + 1 END
+        RETURNING intentos
+    """), {"clave": clave_hash})
+    return intentos <= maximo
 
 
 # 1. INICIAR SESION
@@ -68,6 +93,8 @@ def iniciar_sesion(
     response: Response,
     db: Session = Depends(get_db)
 ):
+    if not isinstance(datos.contrasena, str) or not datos.contrasena:
+        raise HTTPException(status_code=401, detail="Credenciales incorrectas")
     correo = datos.correo_electronico.strip().lower()
 
     # Buscar usuario por correo.
@@ -77,7 +104,8 @@ def iniciar_sesion(
                 id,
                 password_hash,
                 activo,
-                debe_cambiar_password
+                debe_cambiar_password,
+                correo_verificado_en
             FROM usuarios
             WHERE LOWER(correo_electronico) = :correo
         """),
@@ -95,7 +123,7 @@ def iniciar_sesion(
             detail="Credenciales incorrectas"
         )
 
-    if not usuario["activo"] or not verificar_password(
+    if not usuario["activo"] or usuario["correo_verificado_en"] is None or not verificar_password(
         datos.contrasena, usuario["password_hash"]
     ):
         raise HTTPException(
@@ -166,6 +194,63 @@ def iniciar_sesion(
     }
 
 
+@router.post("/request-access-link", dependencies=[Depends(validar_origen)])
+def solicitar_enlace(datos: SolicitudEnlace, request: Request, db: Session = Depends(get_db)):
+    """Respuesta identica para correos existentes, desconocidos e inactivos."""
+    respuesta = {"mensaje": "Si la cuenta está activa, se procesará la solicitud de enlace"}
+    correo = str(datos.correo_electronico).lower()
+    ip = request.client.host if request.client else "desconocida"
+    permitido = _limitar_solicitud(db, f"ip:{ip}", 10)
+    permitido = _limitar_solicitud(db, f"correo:{correo}", 3) and permitido
+    db.commit()  # Los límites se conservan incluso cuando no existe la cuenta.
+    if not permitido:
+        return respuesta
+    usuario = db.execute(text("""
+        SELECT id, correo_electronico, activo, correo_verificado_en
+        FROM usuarios WHERE LOWER(correo_electronico) = :correo FOR UPDATE
+    """), {"correo": correo}).mappings().first()
+    if not usuario or not usuario["activo"]:
+        return respuesta
+    tipo = "RESET" if usuario["correo_verificado_en"] else "VERIFICACION"
+    try:
+        emitir_enlace(db, usuario["id"], usuario["correo_electronico"], tipo)
+        db.commit()
+    except Exception:
+        db.rollback()
+    return respuesta
+
+
+@router.post("/complete-access-link", dependencies=[Depends(validar_origen)])
+def completar_enlace(datos: ConfirmacionEnlace, response: Response, db: Session = Depends(get_db)):
+    if (not isinstance(datos.token, str) or not 32 <= len(datos.token) <= 128
+            or datos.tipo not in ("VERIFICACION", "RESET")
+            or not isinstance(datos.nueva, str) or not 12 <= len(datos.nueva) <= 128):
+        raise HTTPException(status_code=422, detail="Enlace o contraseña inválidos")
+    fila = consumir_enlace(db, datos.token, datos.tipo)
+    nuevo_hash = generar_hash(datos.nueva)
+    db.execute(text("""
+        UPDATE usuarios SET password_hash = :hash, debe_cambiar_password = FALSE,
+            correo_verificado_en = CASE WHEN :tipo = 'VERIFICACION' THEN NOW()
+                ELSE correo_verificado_en END, actualizado_en = NOW()
+        WHERE id = :id
+    """), {"hash": nuevo_hash, "tipo": datos.tipo, "id": fila["usuario_id"]})
+    db.execute(text("""
+        UPDATE enlaces_acceso SET usado_en = NOW()
+        WHERE usuario_id = :id AND usado_en IS NULL
+    """), {"id": fila["usuario_id"]})
+    db.execute(text("""
+        UPDATE sesiones_usuario SET revocado_en = NOW()
+        WHERE usuario_id = :id AND revocado_en IS NULL
+    """), {"id": fila["usuario_id"]})
+    db.execute(text("""
+        INSERT INTO auditoria_usuarios (actor_id, usuario_id, accion, detalle)
+        VALUES (:id, :id, :accion, 'Enlace de un solo uso confirmado')
+    """), {"id": fila["usuario_id"], "accion": "VERIFICACION_CORREO" if datos.tipo == "VERIFICACION" else "PASSWORD_ACTUALIZADA"})
+    db.commit()
+    response.headers["Cache-Control"] = "no-store"
+    return {"mensaje": "Contraseña establecida. Ya podés iniciar sesión"}
+
+
 # 2. CONSULTAR MI PERFIL
 @router.get("/me")
 def mi_perfil(
@@ -218,6 +303,9 @@ def cambiar_password(
     usuario: dict = Depends(obtener_usuario_actual),
     db: Session = Depends(get_db)
 ):
+    if (not isinstance(datos.actual, str) or not datos.actual
+            or not isinstance(datos.nueva, str) or not 12 <= len(datos.nueva) <= 128):
+        raise HTTPException(status_code=422, detail="Contraseña inválida")
     # Recuperar hash actual.
     hash_actual = db.scalar(
         text("""

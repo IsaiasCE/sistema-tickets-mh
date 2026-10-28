@@ -1,0 +1,57 @@
+ORIGEN = {"Origin": "http://127.0.0.1:8000"}
+
+
+def iniciar_sesion(cliente, usuario):
+    cliente.cookies.clear()
+    cliente.cookies.set("mh_session", usuario["token"])
+
+
+def test_usuario_crea_ticket_con_categoria_activa(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    iniciar_sesion(cliente, entorno_ticket["solicitante"])
+
+    categorias = cliente.get("/api/categorias")
+    assert categorias.status_code == 200
+    categoria = categorias.json()["categorias"][0]
+
+    respuesta = cliente.post(
+        "/api/tickets",
+        headers=ORIGEN,
+        json={
+            "titulo": "Solicitud de soporte",
+            "descripcion": "El equipo no inicia desde esta mañana.",
+            "categoria_id": categoria["id"],
+            "impacto": "MEDIO",
+        },
+    )
+
+    assert respuesta.status_code == 201
+    ticket = respuesta.json()["ticket"]
+    assert ticket["id"] > 0
+    assert ticket["numero"]
+    assert ticket["estado"] == "NUEVO"
+
+    detalle = cliente.get(f"/api/tickets/{ticket['id']}")
+    assert detalle.status_code == 200
+    assert detalle.json()["categoria_id"] == categoria["id"]
+    assert detalle.json()["creado_por_id"] == entorno_ticket["solicitante"]["id"]
+
+
+def test_tecnico_sin_rol_usuario_no_crea_ticket(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    iniciar_sesion(cliente, entorno_ticket["tecnico"])
+    categorias = cliente.get("/api/categorias")
+    assert categorias.status_code == 200
+
+    respuesta = cliente.post(
+        "/api/tickets",
+        headers=ORIGEN,
+        json={
+            "titulo": "Solicitud de soporte",
+            "descripcion": "El equipo no inicia desde esta mañana.",
+            "categoria_id": categorias.json()["categorias"][0]["id"],
+            "impacto": "MEDIO",
+        },
+    )
+
+    assert respuesta.status_code == 403

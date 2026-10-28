@@ -9,6 +9,7 @@ import pytest
 # IMPORTANTE:
 # Definir la base ANTES de importar la aplicacion.
 os.environ["DB_NAME"] = "ticketflow_test"
+os.environ["EMAIL_MODE"] = "file"  # Ninguna prueba puede enviar SMTP real.
 
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -57,11 +58,12 @@ def crear_usuario_prueba(db, rol, password_hash):
                 correo_electronico,
                 password_hash,
                 activo,
-                debe_cambiar_password
+                debe_cambiar_password,
+                correo_verificado_en
             )
             VALUES (
                 :ci, :nombre, :correo,
-                :password_hash, TRUE, FALSE
+                :password_hash, TRUE, FALSE, NOW()
             )
             RETURNING id
         """),

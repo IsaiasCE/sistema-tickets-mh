@@ -1,0 +1,32 @@
+.ct-contenedor {
+    max-width: 800px;
+    background: #fff;
+    border: 1px solid #e5ebf4;
+    border-radius: 16px;
+    padding: 30px;
+}
+
+.ct-encabezado { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 28px; }
+.ct-icono { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 12px; background: #eaf0fd; color: #2d53a0; }
+.ct-encabezado h2 { margin: 0 0 7px; font-size: 23px; color: #182943; }
+.ct-encabezado p { margin: 0; font-size: 13px; line-height: 1.6; color: #718098; }
+.ct-formulario { display: flex; flex-direction: column; gap: 10px; }
+.ct-formulario label { font-size: 13px; font-weight: 700; color: #34445d; }
+.ct-formulario input, .ct-formulario textarea, .ct-formulario select {
+    box-sizing: border-box; width: 100%; padding: 12px 13px; border: 1px solid #dce4f0;
+    border-radius: 9px; background: #fff; color: #34445d; font: inherit; font-size: 14px;
+}
+.ct-formulario input:focus, .ct-formulario textarea:focus, .ct-formulario select:focus { outline: 3px solid #d8e5fb; border-color: #4976c7; }
+.ct-formulario textarea { resize: vertical; min-height: 130px; }
+.ct-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
+.ct-fila > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-aviso { display: flex; align-items: center; gap: 9px; padding: 13px; margin-bottom: 20px; border-radius: 9px; font-size: 13px; }
+.ct-error { background: #fff1f1; color: #a23535; }
+.ct-aviso button { margin-left: auto; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 700; }
+.ct-sin-categorias { color: #718098; font-size: 13px; }
+.ct-enviar { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; gap: 9px; margin-top: 16px; padding: 12px 18px; border: 0; border-radius: 9px; background: #2d53a0; color: #fff; font-weight: 700; cursor: pointer; }
+.ct-enviar:hover:not(:disabled) { background: #244585; }
+.ct-enviar:disabled { opacity: .55; cursor: not-allowed; }
+.ct-girando { animation: ct-giro 1s linear infinite; }
+@keyframes ct-giro { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .ct-contenedor { padding: 22px; } .ct-fila { grid-template-columns: 1fr; } }

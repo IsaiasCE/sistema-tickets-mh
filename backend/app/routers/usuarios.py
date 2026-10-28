@@ -25,6 +25,7 @@ from app.core.auth import validar_origen
 from app.core.config import settings
 from app.core.permissions import requerir_admin
 from app.core.security import generar_hash
+from app.core.account_links import emitir_enlace
 from app.database.connection import get_db
 
 
@@ -162,6 +163,7 @@ def listar_usuarios(
                 u.puesto_id,
                 u.activo,
                 u.debe_cambiar_password,
+                u.correo_verificado_en,
 
                 COALESCE(
                     ARRAY_AGG(r.codigo ORDER BY r.codigo)
@@ -215,8 +217,7 @@ def crear_usuario(
     """
     Permite registrar usuarios y tecnicos.
 
-    Genera una contrasena temporal segura.
-    La contrasena debe cambiarse al iniciar.
+    Invita al usuario por correo a verificar su direccion y elegir contrasena.
     """
 
     correo = str(datos.correo_electronico).lower()
@@ -279,11 +280,8 @@ def crear_usuario(
                 detail="El puesto indicado no existe o esta inactivo"
             )
 
-    # Generar contrasena aleatoria.
-    password_temporal = secrets.token_urlsafe(24)
-
-    # Almacenar solamente el hash.
-    hash_seguro = generar_hash(password_temporal)
+    # Hash aleatorio inaccesible: no existe una contrasena inicial utilizable.
+    hash_seguro = generar_hash(secrets.token_urlsafe(32))
 
     try:
         # Registrar usuario.
@@ -364,7 +362,8 @@ def crear_usuario(
             }
         )
 
-        # Confirmar las tres operaciones juntas.
+        # La entrega falla de forma explicita; no crear cuentas sin invitacion.
+        emitir_enlace(db, nuevo_id, correo, "VERIFICACION", limite_segundos=0)
         db.commit()
 
     except IntegrityError:
@@ -374,15 +373,18 @@ def crear_usuario(
             status_code=409,
             detail="La cedula o el correo ya estan registrados"
         )
+    except Exception as exc:
+        db.rollback()
+        if isinstance(exc, HTTPException):
+            raise
+        raise HTTPException(status_code=503, detail="No se pudo enviar la invitación") from None
 
     return {
-        "mensaje": "Usuario creado correctamente",
+        "mensaje": ("Usuario creado. Invitación enviada al correo" if settings.email_mode == "smtp"
+                    else "Usuario creado. Enlace guardado en el buzón local de pruebas; no se envió correo real"),
         "id": nuevo_id,
         "correo_electronico": correo,
         "rol": datos.rol,
-
-        # Mostrar una unica vez al administrador.
-        "contrasena_temporal": password_temporal,
 
         "debe_cambiar_password": True
     }
@@ -709,6 +711,11 @@ def actualizar_usuario(
                 """),
                 {"id": usuario_id}
             )
+            db.execute(text("""
+                UPDATE usuarios SET correo_verificado_en = NULL
+                WHERE id = :id
+            """), {"id": usuario_id})
+            emitir_enlace(db, usuario_id, nuevo["correo_electronico"], "VERIFICACION", limite_segundos=0)
 
         # Registrar cambios en la auditoria.
         db.execute(
@@ -745,9 +752,15 @@ def actualizar_usuario(
             status_code=409,
             detail="La cedula o el correo ya estan registrados"
         )
+    except Exception as exc:
+        db.rollback()
+        if isinstance(exc, HTTPException):
+            raise
+        raise HTTPException(status_code=503, detail="No se pudo enviar el enlace de verificación") from None
 
     return {
-        "mensaje": "Usuario actualizado correctamente",
+        "mensaje": ("Usuario actualizado. Debe verificar el nuevo correo antes de ingresar"
+                    if "correo_electronico" in modificados else "Usuario actualizado correctamente"),
         "campos_modificados": modificados,
         "usuario": nuevo
     }
@@ -769,10 +782,8 @@ def restablecer_password(
     db: Session = Depends(get_db)
 ):
     """
-    Genera una nueva contrasena temporal.
-
-    Solo ADMIN puede ejecutar esta operacion.
-    Revoca las sesiones del usuario afectado.
+    Solo ADMIN puede enviar un enlace de un solo uso.
+    La contrasena cambia cuando el destinatario confirma el enlace.
     """
 
     # Para cambiar la propia contrasena, el admin
@@ -783,10 +794,10 @@ def restablecer_password(
             detail="Para tu propia cuenta utiliza change-password"
         )
 
-    # Comprobar que el usuario exista.
+    # Comprobar que el usuario exista y este activo.
     usuario = db.execute(
         text("""
-            SELECT id, correo_electronico
+            SELECT id, correo_electronico, activo, correo_verificado_en
             FROM usuarios
             WHERE id = :id
             FOR UPDATE
@@ -799,38 +810,17 @@ def restablecer_password(
             status_code=404,
             detail="Usuario no encontrado"
         )
-
-    # Generar nueva contrasena temporal.
-    nueva_password = secrets.token_urlsafe(24)
-
-    # Guardar solamente el hash.
-    nuevo_hash = generar_hash(nueva_password)
-
-    db.execute(
-        text("""
-            UPDATE usuarios
-            SET
-                password_hash = :hash,
-                debe_cambiar_password = TRUE,
-                actualizado_en = NOW()
-            WHERE id = :id
-        """),
-        {
-            "hash": nuevo_hash,
-            "id": usuario_id
-        }
-    )
-
-    # Invalidar todas las sesiones anteriores.
-    db.execute(
-        text("""
-            UPDATE sesiones_usuario
-            SET revocado_en = NOW()
-            WHERE usuario_id = :id
-              AND revocado_en IS NULL
-        """),
-        {"id": usuario_id}
-    )
+    if not usuario["activo"]:
+        raise HTTPException(status_code=409, detail="El usuario está inactivo")
+    tipo = "RESET" if usuario["correo_verificado_en"] else "VERIFICACION"
+    try:
+        emitir_enlace(db, usuario_id, usuario["correo_electronico"], tipo)
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=503, detail="No se pudo enviar el enlace") from None
 
     # Registrar la operacion sin guardar
     # la contrasena ni su hash en auditoria.
@@ -846,7 +836,7 @@ def restablecer_password(
                 :actor,
                 :usuario,
                 'RESET_PASSWORD',
-                'Restablecimiento administrativo'
+                'Enlace de restablecimiento solicitado por ADMIN'
             )
         """),
         {
@@ -861,8 +851,8 @@ def restablecer_password(
     response.headers["Cache-Control"] = "no-store"
 
     return {
-        "mensaje": "Contrasena restablecida correctamente",
+        "mensaje": ("Enlace enviado al correo asociado" if settings.email_mode == "smtp"
+                    else "Enlace guardado en el buzón local de pruebas; no se envió correo real"),
         "correo_electronico": usuario["correo_electronico"],
-        "contrasena_temporal": nueva_password,
-        "debe_cambiar_password": True
+        "tipo": tipo
     }

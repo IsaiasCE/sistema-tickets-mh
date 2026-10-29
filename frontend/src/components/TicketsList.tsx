@@ -1,5 +1,6 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import useAutoRefresh from "../useAutoRefresh";
 import {
     AlertCircle,
     ArrowUpRight,
@@ -37,6 +38,7 @@ type Ticket = {
     categoria?: string | null;
 
     asignado_a_id?: number | null;
+    tecnico_nombre?: string | null;
     creado_por_id?: number | null;
 };
 
@@ -51,9 +53,10 @@ type Props = {
 // ==========================================
 
 function extraerTickets(datos: unknown): Ticket[] {
+    let lista: unknown;
     // Algunas APIs devuelven un arreglo directamente.
     if (Array.isArray(datos)) {
-        return datos as Ticket[];
+        lista = datos;
     }
 
     // Otras utilizan un objeto con tickets y paginacion.
@@ -67,13 +70,22 @@ function extraerTickets(datos: unknown): Ticket[] {
             "datos",
         ]) {
             if (Array.isArray(resultado[clave])) {
-                return resultado[clave] as Ticket[];
+                lista = resultado[clave];
+                break;
             }
         }
     }
 
+    if (Array.isArray(lista) && lista.every((item) =>
+        item && typeof item === "object" &&
+        typeof item.id === "number" && Number.isSafeInteger(item.id) && item.id > 0 &&
+        typeof item.numero === "string" && typeof item.titulo === "string" &&
+        typeof item.estado === "string" && typeof item.impacto === "string" &&
+        (item.prioridad == null || typeof item.prioridad === "string")
+    )) return lista as Ticket[];
+
     throw new Error(
-        "No se reconocio el formato del listado de tickets."
+        "La API devolvió un listado de tickets inesperado. Probá actualizar."
     );
 }
 
@@ -135,6 +147,9 @@ export default function TicketsList({
     const [filtroPrioridad, setFiltroPrioridad] = useState("");
 
     const [recarga, setRecarga] = useState(0);
+    const consultaPendiente = useRef(false);
+    const consultaActual = useRef<AbortController | null>(null);
+    useAutoRefresh(setRecarga, 5000, consultaPendiente);
     const [pagina, setPagina] = useState(1);
     const [total, setTotal] = useState(0);
 
@@ -153,9 +168,15 @@ export default function TicketsList({
 
     useEffect(() => {
         const controller = new AbortController();
+        consultaActual.current = controller;
+        consultaPendiente.current = true;
+        let vencioPlazo = false;
+        const plazo = window.setTimeout(() => {
+            vencioPlazo = true;
+            controller.abort();
+        }, 15000);
 
         async function cargarTickets() {
-            setCargando(true);
             setError("");
 
             try {
@@ -189,15 +210,17 @@ export default function TicketsList({
                     setTotal(Math.max(reportedTotal, (pagina - 1) * 20 + listado.length));
                 }
             } catch (err) {
-                if (!controller.signal.aborted) {
+                if (!controller.signal.aborted || vencioPlazo) {
                     setError(
-                        err instanceof Error
+                        vencioPlazo ? "La consulta tardó demasiado. Probá actualizar." : err instanceof Error
                             ? err.message
                             : "Error al consultar los tickets."
                     );
                 }
             } finally {
-                if (!controller.signal.aborted) {
+                window.clearTimeout(plazo);
+                if (consultaActual.current === controller) consultaPendiente.current = false;
+                if (!controller.signal.aborted || vencioPlazo) {
                     setCargando(false);
                 }
             }
@@ -205,7 +228,11 @@ export default function TicketsList({
 
         void cargarTickets();
 
-        return () => controller.abort();
+        return () => {
+            window.clearTimeout(plazo);
+            controller.abort();
+            if (consultaActual.current === controller) consultaPendiente.current = false;
+        };
     }, [recarga, pagina]);
 
     // ========================================
@@ -430,7 +457,7 @@ export default function TicketsList({
                                         </td>
 
                                         {modo === "asignaciones" && <td>
-                                            {ticket.asignado_a_id == null ? "Sin asignar" : `Usuario #${ticket.asignado_a_id}`}
+                                            {ticket.asignado_a_id == null ? "Sin asignar" : ticket.tecnico_nombre || "Nombre no disponible"}
                                         </td>}
 
                                         <td>

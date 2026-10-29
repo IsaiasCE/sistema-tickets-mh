@@ -200,6 +200,7 @@ export default function Dashboard({
 
     const [ticketSeleccionado, setTicketSeleccionado] =
         useState<number | null>(null);
+    const [usuarioSeleccionado, setUsuarioSeleccionado] = useState<number | null>(null);
 
     const [confirmacionTicket, setConfirmacionTicket] = useState("");
 
@@ -211,23 +212,22 @@ export default function Dashboard({
     const esUsuario = roles.has("USUARIO");
 
     useEffect(() => {
-        const url = new URL(window.location.href);
-        const valor = url.searchParams.get("ticket");
-        if (!valor) return;
-        url.searchParams.delete("ticket");
-        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-        if (!/^\d+$/.test(valor)) return;
-        const ticketId = Number(valor);
-        if (!Number.isSafeInteger(ticketId) || ticketId < 1) return;
-        const controller = new AbortController();
-        fetch(`/api/tickets/${ticketId}`, { credentials: "same-origin", signal: controller.signal })
-            .then(respuesta => {
-                if (!respuesta.ok) throw new Error();
-                setSeccion(esAdmin ? "todos" : esTecnico ? "asignados" : "mis-tickets");
-                setTicketSeleccionado(ticketId);
-            })
-            .catch(() => { if (!controller.signal.aborted) setConfirmacionTicket("Este ticket ya no está disponible para tu cuenta."); });
-        return () => controller.abort();
+        const sincronizarUrl = () => {
+            const params = new URL(window.location.href).searchParams;
+            const valor = params.get("ticket");
+            if (!valor || !/^\d+$/.test(valor)) {
+                setTicketSeleccionado(null);
+                if (params.get("view") === "tickets") setSeccion(esAdmin ? "todos" : esTecnico ? "asignados" : "mis-tickets");
+                return;
+            }
+            const ticketId = Number(valor);
+            if (!Number.isSafeInteger(ticketId) || ticketId < 1) { setTicketSeleccionado(null); return; }
+            setSeccion(esAdmin ? "todos" : esTecnico ? "asignados" : "mis-tickets");
+            setTicketSeleccionado(ticketId);
+        };
+        sincronizarUrl();
+        window.addEventListener("popstate", sincronizarUrl);
+        return () => window.removeEventListener("popstate", sincronizarUrl);
     }, [esAdmin, esTecnico]);
 
     // Una cuenta puede tener varios roles.
@@ -283,22 +283,43 @@ export default function Dashboard({
         usuario.nombre_completo.trim().split(/\s+/)[0];
 
     function navegar(destino: Seccion) {
+        quitarTicketDeUrl();
+        setUsuarioSeleccionado(null);
         setSeccion(destino);
         setTicketSeleccionado(null);
         setConfirmacionTicket("");
         setMenuAbierto(false);
     }
 
-    function ticketCreado(ticketId: number | null, numero: string | null) {
-        setConfirmacionTicket(`Ticket ${numero ?? "nuevo"} creado correctamente.`);
-        setSeccion("mis-tickets");
+    function quitarTicketDeUrl() {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("ticket");
+        url.searchParams.delete("view");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }
+
+    function abrirTicket(ticketId: number, destino: Seccion) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("view");
+        url.searchParams.set("ticket", String(ticketId));
+        window.history.pushState(null, "", url.pathname + url.search + url.hash);
+        setSeccion(destino);
         setTicketSeleccionado(ticketId);
         setMenuAbierto(false);
     }
 
+    function volverAlListado() {
+        quitarTicketDeUrl();
+        setTicketSeleccionado(null);
+    }
+
+    function ticketCreado(ticketId: number, numero: string | null) {
+        setConfirmacionTicket(`Ticket ${numero ?? "nuevo"} creado correctamente.`);
+        abrirTicket(ticketId, "mis-tickets");
+    }
+
     function abrirTicketNotificado(ticketId: number) {
-        setSeccion(esAdmin ? "todos" : esTecnico ? "asignados" : "mis-tickets");
-        setTicketSeleccionado(ticketId);
+        abrirTicket(ticketId, esAdmin ? "todos" : esTecnico ? "asignados" : "mis-tickets");
         setConfirmacionTicket("");
         setMenuAbierto(false);
     }
@@ -560,13 +581,14 @@ export default function Dashboard({
                                     key={actual.id}
                                     modo={actual.id}
                                     usuario={usuario}
-                                    onAbrirTicket={setTicketSeleccionado}
+                                    onAbrirTicket={(id) => abrirTicket(id, actual.id as Seccion)}
                                 />
                             ) : (
                                 <TicketDetail
                                     ticketId={ticketSeleccionado}
                                     usuario={usuario}
-                                    onVolver={() => setTicketSeleccionado(null)}
+                                    onVolver={volverAlListado}
+                                    onAbrirPerfil={esAdmin ? (id) => { quitarTicketDeUrl(); setUsuarioSeleccionado(id); setSeccion("usuarios"); setTicketSeleccionado(null); } : undefined}
                                 />
                             )
                         )}
@@ -577,32 +599,32 @@ export default function Dashboard({
                                 key={actual.id}
                                 modo="asignaciones"
                                 usuario={usuario}
-                                onAbrirTicket={setTicketSeleccionado}
+                                onAbrirTicket={(id) => abrirTicket(id, "asignaciones")}
                             />
                         ) : (
                             <AssignmentDetail
                                 ticketId={ticketSeleccionado}
-                                onVolver={() => setTicketSeleccionado(null)}
+                                onVolver={volverAlListado}
                             />
                         )
                     )}
 
                     {actual.id === "categorias" && esAdmin && <CategoriesAdmin />}
                     {actual.id === "reportes" && esAdmin && <AdminReports />}
-                    {actual.id === "usuarios" && esAdmin && <UsuariosAdmin adminId={usuario.id} />}
+                    {actual.id === "usuarios" && esAdmin && <UsuariosAdmin adminId={usuario.id} usuarioSeleccionado={usuarioSeleccionado} />}
                     {actual.id === "areas" && esAdmin && <AreasAdmin />}
                     {actual.id === "puestos" && esAdmin && <PuestosAdmin />}
 
                     {actual.id === "solicitudes" && esAdmin && (
                         ticketSeleccionado === null ? (
-                            <ReassignmentRequests onAbrirTicket={setTicketSeleccionado} />
+                            <ReassignmentRequests onAbrirTicket={(id) => abrirTicket(id, "solicitudes")} />
                         ) : (
-                            <TicketDetail ticketId={ticketSeleccionado} usuario={usuario} onVolver={() => setTicketSeleccionado(null)} />
+                            <TicketDetail ticketId={ticketSeleccionado} usuario={usuario} onVolver={volverAlListado} />
                         )
                     )}
 
                     {actual.id === "nuevo-ticket" && esUsuario && (
-                        <CreateTicket onCreado={ticketCreado} />
+                        <CreateTicket onCreado={ticketCreado} onVerTickets={() => navegar("mis-tickets")} usuarioId={usuario.id} />
                     )}
 
 

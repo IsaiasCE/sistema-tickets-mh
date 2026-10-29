@@ -1,6 +1,7 @@
 
 import secrets
 import hashlib
+import math
 from typing import Any
 from datetime import datetime, timedelta, timezone
 
@@ -93,9 +94,23 @@ def iniciar_sesion(
     response: Response,
     db: Session = Depends(get_db)
 ):
-    if not isinstance(datos.contrasena, str) or not datos.contrasena:
-        raise HTTPException(status_code=401, detail="Credenciales incorrectas")
     correo = datos.correo_electronico.strip().lower()
+    clave = hashlib.sha256(f"login:{correo}".encode("utf-8")).hexdigest()
+    db.execute(text("""
+        INSERT INTO bloqueos_login (clave_hash, ventana_desde, intentos)
+        VALUES (:clave, NOW(), 0) ON CONFLICT (clave_hash) DO NOTHING
+    """), {"clave": clave})
+    limite = db.execute(text("""
+        SELECT intentos, ventana_desde, bloqueado_hasta
+        FROM bloqueos_login WHERE clave_hash = :clave FOR UPDATE
+    """), {"clave": clave}).mappings().one()
+    ahora = datetime.now(timezone.utc)
+    bloqueado_hasta = limite["bloqueado_hasta"]
+    if bloqueado_hasta and bloqueado_hasta > ahora:
+        segundos = max(1, math.ceil((bloqueado_hasta - ahora).total_seconds()))
+        db.commit()
+        raise HTTPException(status_code=429, detail="Demasiados intentos. Probá de nuevo en una hora.",
+                            headers={"Retry-After": str(segundos)})
 
     # Buscar usuario por correo.
     usuario = db.execute(
@@ -114,22 +129,26 @@ def iniciar_sesion(
 
     # Mismo error para cuentas inexistentes,
     # desactivadas o con contrasena incorrecta.
-    if not usuario:
-        verificar_password(
-            datos.contrasena, HASH_FICTICIO
-        )
-        raise HTTPException(
-            status_code=401,
-            detail="Credenciales incorrectas"
-        )
+    hash_actual = usuario["password_hash"] if usuario else HASH_FICTICIO
+    password_valido = isinstance(datos.contrasena, str) and bool(datos.contrasena) and verificar_password(
+        datos.contrasena, hash_actual
+    )
+    if not usuario or not usuario["activo"] or usuario["correo_verificado_en"] is None or not password_valido:
+        ventana = limite["ventana_desde"]
+        intentos = 1 if ventana <= ahora - timedelta(hours=1) else limite["intentos"] + 1
+        desde = ahora if intentos == 1 else ventana
+        bloqueo = ahora + timedelta(hours=1) if intentos >= 5 else None
+        db.execute(text("""
+            UPDATE bloqueos_login SET intentos = :intentos, ventana_desde = :desde,
+                bloqueado_hasta = :bloqueo WHERE clave_hash = :clave
+        """), {"intentos": intentos, "desde": desde, "bloqueo": bloqueo, "clave": clave})
+        db.commit()
+        if bloqueo:
+            raise HTTPException(status_code=429, detail="Demasiados intentos. Probá de nuevo en una hora.",
+                                headers={"Retry-After": "3600"})
+        raise HTTPException(status_code=401, detail="Credenciales incorrectas")
 
-    if not usuario["activo"] or usuario["correo_verificado_en"] is None or not verificar_password(
-        datos.contrasena, usuario["password_hash"]
-    ):
-        raise HTTPException(
-            status_code=401,
-            detail="Credenciales incorrectas"
-        )
+    db.execute(text("DELETE FROM bloqueos_login WHERE clave_hash = :clave"), {"clave": clave})
 
     # Crear token aleatorio criptograficamente seguro.
     token = secrets.token_urlsafe(32)

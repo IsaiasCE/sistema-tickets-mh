@@ -1,3 +1,4 @@
+@layer legacy {
 .ca-panel { display: flex; flex-direction: column; gap: 18px; }
 .ca-cabecera, .ca-item, .ca-acciones { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ca-cabecera h2 { display: flex; gap: 9px; align-items: center; margin: 0; color: #1d304e; }
@@ -35,3 +36,5 @@
 .ca-item:nth-child(even) { background: #edf4fd; }
 .ca-form { background: #f0f5fc; border-color: #c8d9ee; }
 @media (max-width: 600px) { .ca-cabecera { padding: 22px; } }
+
+}

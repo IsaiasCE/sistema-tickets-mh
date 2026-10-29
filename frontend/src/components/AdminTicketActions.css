@@ -1,6 +1,9 @@
+@layer legacy {
 .at-formularios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .at-formularios form { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
 .at-formularios label { display: flex; align-items: center; gap: 8px; color: #263954; font-weight: 700; font-size: 13px; }
 .at-formularios select { width: 100%; border: 1px solid #dce5f3; border-radius: 9px; padding: 11px; background: white; color: #263954; }
 .at-formularios small { color: #62728b; line-height: 1.5; }
 @media (max-width: 700px) { .at-formularios { grid-template-columns: 1fr; } }
+
+}

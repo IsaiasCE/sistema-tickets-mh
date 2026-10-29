@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useAutoRefresh from "../useAutoRefresh";
 import type { FormEvent } from "react";
 import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
 import "./CategoriesAdmin.css";
@@ -24,6 +25,7 @@ export default function ReassignmentRequests({ onAbrirTicket, ticketId, tecnicoA
     const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
     const [tecnicos, setTecnicos] = useState<Tecnico[]>([]);
     const [recarga, setRecarga] = useState(0);
+    useAutoRefresh(setRecarga, 5000);
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
@@ -36,7 +38,7 @@ export default function ReassignmentRequests({ onAbrirTicket, ticketId, tecnicoA
     useEffect(() => {
         const controller = new AbortController();
         async function cargar() {
-            setCargando(true); setError("");
+            setError("");
             try {
                 const respuestaSolicitudes = await fetch("/api/reasignaciones/pendientes", { credentials: "same-origin", signal: controller.signal });
                 if (!respuestaSolicitudes.ok) throw new Error(await errorHttp(respuestaSolicitudes));

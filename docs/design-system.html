@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paleta visual · Martínez Hnos.</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F4F7FB;color:#182B45;font:16px/1.55 system-ui,Arial,sans-serif}
+main{max-width:1120px;margin:auto;padding:32px 20px 72px}h1{font-size:clamp(28px,4vw,42px);line-height:1.15;margin:0 0 12px}
+h2{margin:40px 0 12px;font-size:24px}p{max-width:78ch}.lead{color:#53647C;font-size:18px}
+.eyebrow{font-size:12px;font-weight:800;letter-spacing:.12em;color:#3159AC;text-transform:uppercase}
+.table-wrap{overflow-x:auto;background:white;border:1px solid #CAD6E5;border-radius:16px}
+table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:13px 16px;border-bottom:1px solid #CAD6E5;vertical-align:middle}
+tr:last-child th,tr:last-child td{border-bottom:0}thead{background:#EAF0F8}th{font-weight:700}th small{display:block;font-weight:400;color:#53647C}
+.swatch{display:inline-block;vertical-align:middle;width:48px;height:34px;border-radius:8px;border:1px solid #8A9BB0;margin-right:10px}
+code{font-size:13px;font-weight:700;white-space:nowrap}.examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.example{background:#FFFFFF;border:1px solid #CAD6E5;border-radius:16px;padding:22px}.example.dark{background:#18273B;color:#F1F5FB;border-color:#47607B}
+.example h3{margin-top:0}.bubble{max-width:85%;padding:12px 14px;border-radius:14px;margin:10px 0;font-size:14px}
+.light .own{background:#E7EEFC;border:1px solid #3159AC;margin-left:auto}.light .other{background:#E6F4F3;border:1px solid #0D7075}
+.light .note{background:#FFF1D8;border-left:4px solid #98600F;max-width:100%}.light .solution{background:#EFEBFA;border-left:4px solid #5D4FA4;max-width:100%}
+.dark .own{background:#233B66;border:1px solid #9DBBFF;margin-left:auto}.dark .other{background:#183F46;border:1px solid #73D1CE}
+.dark .note{background:#543C1E;border-left:4px solid #F2C475;max-width:100%}.dark .solution{background:#342B58;border-left:4px solid #C4B6FF;max-width:100%}
+.badge{display:inline-block;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;margin:4px}
+.light .success{background:#E6F5EC;color:#246F4C}.light .warning{background:#FFF1D8;color:#98600F}
+.dark .success{background:#1C4937;color:#81D3A5}.dark .warning{background:#543C1E;color:#F2C475}
+a{color:#3159AC}.dark a{color:#9DBBFF}@media(max-width:680px){.examples{grid-template-columns:1fr}main{padding:22px 14px}}
+</style></head><body><main>
+<span class="eyebrow">Martínez Hnos. · Sistema de tickets</span><h1>Paleta visual</h1>
+<p class="lead">Versión final de colores para los modos claro y oscuro. El azul sostiene la identidad; teal, índigo, verde y ámbar identifican funciones concretas sin saturar la interfaz.</p>
+<p>Las muestras muestran el color real en cada tema. Los nombres de token corresponden a <code>frontend/src/design-system.css</code>; cambiarlos allí actualiza todas las vistas intervenidas.</p>
+<h2>Colores y uso</h2><div class="table-wrap"><table><thead><tr><th>Rol</th><th>Claro</th><th>Oscuro</th><th>Uso</th></tr></thead><tbody><tr><th scope="row">Fondo<small>--bg</small></th><td><span class="swatch" style="background:#F4F7FB"></span><code>#F4F7FB</code></td><td><span class="swatch" style="background:#101A2A"></span><code>#101A2A</code></td><td>Lienzo general</td></tr>
+<tr><th scope="row">Superficie<small>--surface</small></th><td><span class="swatch" style="background:#FFFFFF"></span><code>#FFFFFF</code></td><td><span class="swatch" style="background:#18273B"></span><code>#18273B</code></td><td>Tarjetas y paneles</td></tr>
+<tr><th scope="row">Superficie secundaria<small>--surface-alt</small></th><td><span class="swatch" style="background:#EAF0F8"></span><code>#EAF0F8</code></td><td><span class="swatch" style="background:#21364F"></span><code>#21364F</code></td><td>Filtros y encabezados</td></tr>
+<tr><th scope="row">Superficie elevada<small>--surface-raised</small></th><td><span class="swatch" style="background:#F9FBFE"></span><code>#F9FBFE</code></td><td><span class="swatch" style="background:#1D3047"></span><code>#1D3047</code></td><td>Conversación y listas</td></tr>
+<tr><th scope="row">Texto principal<small>--text</small></th><td><span class="swatch" style="background:#182B45"></span><code>#182B45</code></td><td><span class="swatch" style="background:#F1F5FB"></span><code>#F1F5FB</code></td><td>Títulos y contenido</td></tr>
+<tr><th scope="row">Texto secundario<small>--text-muted</small></th><td><span class="swatch" style="background:#53647C"></span><code>#53647C</code></td><td><span class="swatch" style="background:#B6C7DC"></span><code>#B6C7DC</code></td><td>Metadatos y ayudas</td></tr>
+<tr><th scope="row">Borde<small>--border</small></th><td><span class="swatch" style="background:#CAD6E5"></span><code>#CAD6E5</code></td><td><span class="swatch" style="background:#47607B"></span><code>#47607B</code></td><td>Separadores y contornos</td></tr>
+<tr><th scope="row">Azul institucional<small>--primary</small></th><td><span class="swatch" style="background:#3159AC"></span><code>#3159AC</code></td><td><span class="swatch" style="background:#9DBBFF"></span><code>#9DBBFF</code></td><td>Acción principal, enlaces y serie 1</td></tr>
+<tr><th scope="row">Índigo<small>--secondary</small></th><td><span class="swatch" style="background:#5D4FA4"></span><code>#5D4FA4</code></td><td><span class="swatch" style="background:#C4B6FF"></span><code>#C4B6FF</code></td><td>Soluciones y serie 3</td></tr>
+<tr><th scope="row">Teal<small>--accent</small></th><td><span class="swatch" style="background:#0D7075"></span><code>#0D7075</code></td><td><span class="swatch" style="background:#73D1CE"></span><code>#73D1CE</code></td><td>Respuesta recibida y serie 2</td></tr>
+<tr><th scope="row">Verde<small>--success</small></th><td><span class="swatch" style="background:#246F4C"></span><code>#246F4C</code></td><td><span class="swatch" style="background:#81D3A5"></span><code>#81D3A5</code></td><td>Éxito y estados completados</td></tr>
+<tr><th scope="row">Ámbar<small>--warning</small></th><td><span class="swatch" style="background:#98600F"></span><code>#98600F</code></td><td><span class="swatch" style="background:#F2C475"></span><code>#F2C475</code></td><td>Notas internas y espera</td></tr>
+<tr><th scope="row">Rojo sobrio<small>--danger</small></th><td><span class="swatch" style="background:#A53442"></span><code>#A53442</code></td><td><span class="swatch" style="background:#FF9DA6"></span><code>#FF9DA6</code></td><td>Errores y rechazo</td></tr>
+<tr><th scope="row">Azul informativo<small>--info</small></th><td><span class="swatch" style="background:#3159AC"></span><code>#3159AC</code></td><td><span class="swatch" style="background:#9DBBFF"></span><code>#9DBBFF</code></td><td>Información y estado inicial</td></tr>
+<tr><th scope="row">Mensaje propio<small>--message-own</small></th><td><span class="swatch" style="background:#E7EEFC"></span><code>#E7EEFC</code></td><td><span class="swatch" style="background:#233B66"></span><code>#233B66</code></td><td>Burbuja alineada a la derecha</td></tr>
+<tr><th scope="row">Mensaje recibido<small>--message-other</small></th><td><span class="swatch" style="background:#E6F4F3"></span><code>#E6F4F3</code></td><td><span class="swatch" style="background:#183F46"></span><code>#183F46</code></td><td>Burbuja alineada a la izquierda</td></tr>
+<tr><th scope="row">Nota interna<small>--message-note</small></th><td><span class="swatch" style="background:#FFF1D8"></span><code>#FFF1D8</code></td><td><span class="swatch" style="background:#543C1E"></span><code>#543C1E</code></td><td>Bloque centrado con candado</td></tr>
+<tr><th scope="row">Solución<small>--message-solution</small></th><td><span class="swatch" style="background:#EFEBFA"></span><code>#EFEBFA</code></td><td><span class="swatch" style="background:#342B58"></span><code>#342B58</code></td><td>Bloque completo con icono y estado</td></tr>
+<tr><th scope="row">Navegación<small>--sidebar</small></th><td><span class="swatch" style="background:#1B3558"></span><code>#1B3558</code></td><td><span class="swatch" style="background:#111F33"></span><code>#111F33</code></td><td>Barra lateral de la aplicación</td></tr></tbody></table></div>
+<p>Gráficos: serie 1 azul <code>#3159AC / #9DBBFF</code>, serie 2 teal <code>#0D7075 / #73D1CE</code>, serie 3 índigo <code>#5D4FA4 / #C4B6FF</code>, serie 4 ámbar <code>#98600F / #F2C475</code> y serie 5 verde <code>#246F4C / #81D3A5</code> (claro / oscuro). Cada serie conserva su significado entre temas y acompaña sus valores con texto.</p>
+<h2>Ejemplos de combinación</h2><div class="examples">
+<div class="example light"><h3>Modo claro</h3><div class="bubble other"><strong>Solicitante</strong><br>El problema continúa.</div><div class="bubble own"><strong>Vos · Técnico</strong><br>Voy a revisar el equipo.</div><div class="bubble note">🔒 Nota interna · Solo equipo autorizado</div><div class="bubble solution">✓ Solución propuesta · Espera decisión</div><span class="badge success">Cerrado</span><span class="badge warning">En espera</span></div>
+<div class="example dark"><h3>Modo oscuro</h3><div class="bubble other"><strong>Solicitante</strong><br>El problema continúa.</div><div class="bubble own"><strong>Vos · Técnico</strong><br>Voy a revisar el equipo.</div><div class="bubble note">🔒 Nota interna · Solo equipo autorizado</div><div class="bubble solution">✓ Solución propuesta · Espera decisión</div><span class="badge success">Cerrado</span><span class="badge warning">En espera</span></div>
+</div><p>La conversación distingue los mensajes por alineación, forma, autor y tono. Al observarla como administrador, el solicitante aparece a la izquierda en teal y el técnico a la derecha en azul. Las notas internas incorporan candado y formulario ámbar; las soluciones usan icono, título, estado y formulario índigo. El resumen de archivos conserva estas pistas. Ninguna diferencia depende solo del color.</p>
+<h2>Contraste comprobado</h2><p>Las relaciones se calcularon con la fórmula de luminancia relativa de WCAG 2.2. Todas las combinaciones de texto de esta tabla superan 4.5:1. Los iconos funcionales y bordes activos se diseñaron para un objetivo mínimo de 3:1; la conformidad integral requiere auditoría de cada estado dinámico.</p>
+<div class="table-wrap"><table><thead><tr><th>Combinación</th><th>HEX</th><th>Relación</th><th>Resultado</th></tr></thead><tbody><tr><th scope="row">Azul principal sobre blanco</th><td>#3159AC / #FFFFFF</td><td>6.66:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Índigo sobre blanco</th><td>#5D4FA4 / #FFFFFF</td><td>6.73:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Teal sobre blanco</th><td>#0D7075 / #FFFFFF</td><td>5.85:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Verde sobre blanco</th><td>#246F4C / #FFFFFF</td><td>6.08:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Ámbar sobre blanco</th><td>#98600F / #FFFFFF</td><td>5.23:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Rojo sobre blanco</th><td>#A53442 / #FFFFFF</td><td>6.63:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Texto secundario sobre blanco</th><td>#53647C / #FFFFFF</td><td>6.03:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Ámbar sobre nota clara</th><td>#98600F / #FFF1D8</td><td>4.69:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Azul claro sobre panel oscuro</th><td>#9DBBFF / #18273B</td><td>7.89:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Índigo claro sobre panel oscuro</th><td>#C4B6FF / #18273B</td><td>8.25:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Teal claro sobre panel oscuro</th><td>#73D1CE / #18273B</td><td>8.43:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Verde claro sobre panel oscuro</th><td>#81D3A5 / #18273B</td><td>8.47:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Ámbar claro sobre panel oscuro</th><td>#F2C475 / #18273B</td><td>9.29:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Rojo claro sobre panel oscuro</th><td>#FF9DA6 / #18273B</td><td>7.63:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Texto secundario sobre panel oscuro</th><td>#B6C7DC / #18273B</td><td>8.76:1</td><td>Cumple AA</td></tr>
+<tr><th scope="row">Ámbar sobre nota oscura</th><td>#F2C475 / #543C1E</td><td>6.33:1</td><td>Cumple AA</td></tr></tbody></table></div>
+<h2>Referencias de diseño</h2><p><a href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a> para contraste y uso no exclusivo del color; <a href="https://m3.material.io/styles/color/the-color-system">Material Design 3</a> para roles semánticos de color y superficies.</p>
+</main></body></html>

@@ -1,11 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AlertCircle, CheckCircle2, RefreshCw, TicketPlus } from "lucide-react";
 
 import "./CreateTicket.css";
+import { extraerTicketCreado } from "./ticketResponse";
 
 type Categoria = { id: number; nombre: string; descripcion: string | null };
-type Props = { onCreado: (ticketId: number | null, numero: string | null) => void };
+type Props = {
+    onCreado: (ticketId: number, numero: string | null) => void;
+    onVerTickets: () => void;
+    usuarioId: number;
+};
+
+function recuperarBorrador(clave: string): Record<string, string> {
+    try {
+        const datos = JSON.parse(sessionStorage.getItem(clave) ?? "{}");
+        return datos && typeof datos === "object" ? datos : {};
+    } catch { return {}; }
+}
 
 async function mensajeError(respuesta: Response): Promise<string> {
     const datos: unknown = await respuesta.json().catch(() => null);
@@ -22,17 +34,30 @@ async function mensajeError(respuesta: Response): Promise<string> {
     return `No se pudo completar la solicitud (HTTP ${respuesta.status}).`;
 }
 
-export default function CreateTicket({ onCreado }: Props) {
-    const [titulo, setTitulo] = useState("");
-    const [descripcion, setDescripcion] = useState("");
-    const [categoriaId, setCategoriaId] = useState("");
-    const [impacto, setImpacto] = useState("");
+export default function CreateTicket({ onCreado, onVerTickets, usuarioId }: Props) {
+    const claveBorrador = `mh-ticket-draft-${usuarioId}`;
+    const [borrador] = useState(() => recuperarBorrador(claveBorrador));
+    const [titulo, setTitulo] = useState(borrador.titulo ?? "");
+    const [descripcion, setDescripcion] = useState(borrador.descripcion ?? "");
+    const [categoriaId, setCategoriaId] = useState(borrador.categoriaId ?? "");
+    const [impacto, setImpacto] = useState(borrador.impacto ?? "");
     const [categorias, setCategorias] = useState<Categoria[]>([]);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
     const [error, setError] = useState("");
     const [errorCategorias, setErrorCategorias] = useState("");
     const [recarga, setRecarga] = useState(0);
+    const [creado, setCreado] = useState<{ id: number; numero: string | null } | null>(null);
+    const [resultadoIncierto, setResultadoIncierto] = useState(false);
+    const [avisoCreacion, setAvisoCreacion] = useState("");
+    const [sesionCaducada, setSesionCaducada] = useState(false);
+    const envioEnCurso = useRef(false);
+
+    useEffect(() => {
+        if (creado) return;
+        try { sessionStorage.setItem(claveBorrador, JSON.stringify({ titulo, descripcion, categoriaId, impacto })); }
+        catch { /* El formulario sigue disponible aunque el almacenamiento esté deshabilitado. */ }
+    }, [claveBorrador, titulo, descripcion, categoriaId, impacto, creado]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -68,7 +93,7 @@ export default function CreateTicket({ onCreado }: Props) {
 
     async function crearTicket(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault();
-        if (enviando) return;
+        if (envioEnCurso.current || enviando || creado || resultadoIncierto || avisoCreacion || sesionCaducada) return;
         setError("");
 
         const tituloLimpio = titulo.trim();
@@ -91,9 +116,11 @@ export default function CreateTicket({ onCreado }: Props) {
             return;
         }
 
+        envioEnCurso.current = true;
         setEnviando(true);
+        let respuesta: Response;
         try {
-            const respuesta = await fetch("/api/tickets", {
+            respuesta = await fetch("/api/tickets", {
                 method: "POST",
                 credentials: "same-origin",
                 headers: { "Content-Type": "application/json" },
@@ -104,18 +131,40 @@ export default function CreateTicket({ onCreado }: Props) {
                     impacto,
                 }),
             });
-            if (!respuesta.ok) throw new Error(await mensajeError(respuesta));
-            const datos: unknown = await respuesta.json();
-            const ticket = datos && typeof datos === "object" && "ticket" in datos ? datos.ticket : null;
-            const ticketId = ticket && typeof ticket === "object" && "id" in ticket &&
-                typeof ticket.id === "number" && Number.isInteger(ticket.id) && ticket.id > 0 ? ticket.id : null;
-            const numero = ticket && typeof ticket === "object" && "numero" in ticket &&
-                typeof ticket.numero === "string" ? ticket.numero : null;
-            onCreado(ticketId, numero);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "No se pudo crear el ticket.");
+        } catch {
+            setResultadoIncierto(true);
+            setError("No pudimos confirmar si el ticket se creó porque se perdió la conexión. Revisá Mis tickets antes de volver a enviarlo.");
+            setEnviando(false);
+            envioEnCurso.current = false;
+            return;
+        }
+        try {
+            if (!respuesta.ok) {
+                if (respuesta.status >= 500) {
+                    setResultadoIncierto(true);
+                    setError("El servidor no confirmó el resultado. Revisá Mis tickets antes de volver a enviarlo.");
+                } else if (respuesta.status === 401) {
+                    setSesionCaducada(true);
+                    setError("Tu sesión caducó. Volvé a iniciar sesión para continuar.");
+                } else {
+                    setError(await mensajeError(respuesta));
+                }
+                return;
+            }
+            const datos: unknown = await respuesta.json().catch(() => null);
+            const ticket = extraerTicketCreado(datos);
+            if (!ticket) {
+                setAvisoCreacion("El servidor confirmó la creación, pero no devolvió un ID válido. Revisá Mis tickets; evitá enviarlo de nuevo.");
+                return;
+            }
+            setCreado(ticket);
+            try { sessionStorage.removeItem(claveBorrador); } catch { /* sin almacenamiento */ }
+            onCreado(ticket.id, ticket.numero);
+        } catch {
+            setAvisoCreacion("El ticket se creó, pero no pudimos abrirlo automáticamente. Podés abrirlo con el enlace o volver a Mis tickets.");
         } finally {
             setEnviando(false);
+            envioEnCurso.current = false;
         }
     }
 
@@ -136,6 +185,14 @@ export default function CreateTicket({ onCreado }: Props) {
                 </div>
             )}
             {error && <div className="ct-aviso ct-error" role="alert"><AlertCircle size={18} /> {error}</div>}
+            {sesionCaducada && <button className="ct-recuperar" type="button" onClick={() => window.location.reload()}>Volver a iniciar sesión</button>}
+            {(creado || avisoCreacion || resultadoIncierto) && (
+                <div className="ct-aviso ct-exito" role="status">
+                    <CheckCircle2 size={18} /> {avisoCreacion || (creado ? `Ticket ${creado.numero ?? `#${creado.id}`} creado correctamente.` : "Comprobá el listado antes de intentar otra vez.")}
+                    {creado && <a href={`?ticket=${creado.id}`}>Abrir ticket #{creado.id}</a>}
+                    <button type="button" onClick={onVerTickets}>Ver Mis tickets</button>
+                </div>
+            )}
 
             <form className="ct-formulario" onSubmit={(evento) => void crearTicket(evento)}>
                 <label htmlFor="ct-titulo">Título</label>
@@ -169,7 +226,7 @@ export default function CreateTicket({ onCreado }: Props) {
                 </div>
                 {!cargando && !errorCategorias && categorias.length === 0 &&
                     <p className="ct-sin-categorias" role="status">No hay categorías disponibles para crear un ticket.</p>}
-                <button className="ct-enviar" type="submit" disabled={cargando || !!errorCategorias || categorias.length === 0 || enviando}>
+                <button className="ct-enviar" type="submit" disabled={cargando || !!errorCategorias || categorias.length === 0 || enviando || !!creado || resultadoIncierto || !!avisoCreacion || sesionCaducada}>
                     {enviando ? <RefreshCw size={18} className="ct-girando" /> : <CheckCircle2 size={18} />}
                     {enviando ? "Creando ticket..." : "Crear ticket"}
                 </button>

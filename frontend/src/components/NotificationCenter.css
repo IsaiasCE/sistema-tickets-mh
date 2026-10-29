@@ -1,3 +1,4 @@
+@layer legacy {
 .mh-notificaciones { position: relative; }
 .mh-campana { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #d6e1ef; border-radius: 12px; color: #1e406f; background: #fff; cursor: pointer; }
 .mh-campana:hover, .mh-campana:focus-visible { background: #eaf2fc; outline-color: #2563eb; }
@@ -27,3 +28,5 @@
 .mh-notificaciones-error { padding: 10px 18px; background: #fff1f2; color: #9f1239; font-size: 13px; }
 .mh-notificaciones-error button { border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; }
 @media (max-width: 600px) { .mh-notificaciones-panel { position: fixed; top: 70px; left: 12px; right: 12px; width: auto; max-height: calc(100vh - 82px); } }
+
+}

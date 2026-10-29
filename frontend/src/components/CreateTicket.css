@@ -1,3 +1,4 @@
+@layer legacy {
 .ct-contenedor {
     max-width: 800px;
     background: #fff;
@@ -22,6 +23,9 @@
 .ct-fila > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .ct-aviso { display: flex; align-items: center; gap: 9px; padding: 13px; margin-bottom: 20px; border-radius: 9px; font-size: 13px; }
 .ct-error { background: #fff1f1; color: #a23535; }
+.ct-exito { background: #eaf7ef; color: #175c3a; flex-wrap: wrap; }
+.ct-exito a { color: inherit; font-weight: 700; text-decoration: underline; }
+.ct-recuperar { margin-bottom: 16px; border: 1px solid currentColor; border-radius: 8px; padding: 8px 12px; background: transparent; color: inherit; cursor: pointer; }
 .ct-aviso button { margin-left: auto; border: 0; background: transparent; color: inherit; text-decoration: underline; cursor: pointer; font-weight: 700; }
 .ct-sin-categorias { color: #718098; font-size: 13px; }
 .ct-enviar { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; gap: 9px; margin-top: 16px; padding: 12px 18px; border: 0; border-radius: 9px; background: #2d53a0; color: #fff; font-weight: 700; cursor: pointer; }
@@ -30,3 +34,5 @@
 .ct-girando { animation: ct-giro 1s linear infinite; }
 @keyframes ct-giro { to { transform: rotate(360deg); } }
 @media (max-width: 640px) { .ct-contenedor { padding: 22px; } .ct-fila { grid-template-columns: 1fr; } }
+
+}

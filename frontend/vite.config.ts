@@ -12,7 +12,7 @@ export default defineConfig({
 
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8000",
+        target: process.env.VITE_API_TARGET || "http://127.0.0.1:8000",
         changeOrigin: true,
       },
     },
@@ -21,7 +21,7 @@ export default defineConfig({
   // Autorizar el dominio temporal de Cloudflare
   preview: {
     allowedHosts: [
-      "markers-hits-register-cutting.trycloudflare.com",
+      "tampa-instant-joel-assist.trycloudflare.com",
     ],
   },
 });

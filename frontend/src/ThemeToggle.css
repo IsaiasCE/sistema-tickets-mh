@@ -1,0 +1,25 @@
+@layer legacy {
+.theme-toggle {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 13px;
+  border: 1px solid #b7c9e3;
+  border-radius: 999px;
+  background: #fff;
+  color: #274d91;
+  box-shadow: 0 6px 24px #15294522;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+.theme-toggle:focus-visible { outline: 3px solid #769df0; outline-offset: 2px; }
+html[data-theme="dark"] .theme-toggle { background: #273c59; border-color: #587092; color: #f4f7ff; }
+body:has(.contenedor) .theme-toggle { top: 12px; bottom: auto; }
+@media (max-width: 600px) { .theme-toggle span { display: none; } .theme-toggle { padding: 12px; } }
+
+}

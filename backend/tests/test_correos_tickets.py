@@ -20,30 +20,37 @@ def test_url_local_solo_con_excepcion_de_desarrollo(monkeypatch):
 
 
 @pytest.mark.parametrize("tipo,admin,tecnico,solicitante,esperado", [
-    ("CREACION", True, False, False, True),
-    ("CREACION", False, True, False, False),
-    ("ASIGNACION", False, True, False, True),
-    ("CAMBIO_TECNICO", False, True, False, True),
-    ("CAMBIO_ESTADO", False, False, True, True),
+    ("CREACION", True, False, False, False),
+    ("ASIGNACION", False, True, False, False),
+    ("CAMBIO_ESTADO", False, False, True, False),
     ("MENSAJE_PUBLICO", False, True, False, True),
     ("MENSAJE_PUBLICO", False, False, True, True),
-    ("NOTA_INTERNA", True, False, False, True),
+    ("NOTA_INTERNA", True, False, False, False),
     ("NOTA_INTERNA", True, False, True, False),
     ("NOTA_INTERNA", False, True, False, False),
-    ("SOLUCION_PROPUESTA", False, False, True, True),
-    ("SOLUCION_ACEPTADA", False, True, False, True),
-    ("SOLUCION_RECHAZADA", False, True, False, True),
-    ("SOLICITUD_REASIGNACION", True, False, False, True),
-    ("REASIGNACION_RECHAZADA", False, True, False, True),
+    ("SOLUCION_PROPUESTA", False, False, True, False),
+    ("SOLUCION_ACEPTADA", False, True, False, False),
+    ("SOLUCION_RECHAZADA", False, True, False, False),
+    ("SOLICITUD_REASIGNACION", True, False, False, False),
+    ("REASIGNACION_RECHAZADA", False, True, False, False),
     ("REASIGNACION_APROBADA", False, True, False, False),
 ])
 def test_ruteo_por_evento(tipo, admin, tecnico, solicitante, esperado):
-    fila = {"tipo": tipo, "activo": True, "correo_verificado_en": True,
+    fila = {"tipo": tipo, "mensaje_id": 12, "mensaje_autor_id": 9,
+            "activo": True, "correo_verificado_en": True,
             "email_alertas_tickets": True, "actor_id": 9, "destinatario_id": 1,
             "creado_por_id": 1 if solicitante else 2, "asignado_a_id": 1 if tecnico else 2,
             "admin": admin, "tecnico": tecnico}
     assert worker.puede_recibir(fila) is esperado
     fila["actor_id"] = 1
+    assert worker.puede_recibir(fila) is False
+
+
+def test_mensaje_publico_sin_referencia_valida_se_omite():
+    fila = {"tipo": "MENSAJE_PUBLICO", "mensaje_id": None, "mensaje_autor_id": None,
+            "activo": True, "correo_verificado_en": True,
+            "email_alertas_tickets": True, "actor_id": 9, "destinatario_id": 1,
+            "creado_por_id": 1, "asignado_a_id": 2, "admin": False, "tecnico": False}
     assert worker.puede_recibir(fila) is False
 
 
@@ -73,17 +80,17 @@ def test_cola_ruteo_y_contenido_minimo(monkeypatch, entorno_ticket):
                             json={"contenido": "secreto de nota interna", "visibilidad": "INTERNO"})
     assert respuesta.status_code == 201, respuesta.text
     assert worker.procesar_uno()
-    assert worker.procesar_uno()
     assert not worker.procesar_uno()
-    assert len(enviados) == 2
+    assert len(enviados) == 1
     assert {m["To"] for m in enviados} == {
         entorno_ticket["conexion"].scalar(text("SELECT correo_electronico FROM usuarios WHERE id=:id"),
                                             {"id": entorno_ticket["solicitante"]["id"]}),
-        entorno_ticket["conexion"].scalar(text("SELECT correo_electronico FROM usuarios WHERE id=:id"),
-                                            {"id": entorno_ticket["admin"]["id"]}),
     }
-    assert all("secreto" not in m.as_string() and "texto público privado" not in m.as_string()
+    assert all("secreto" not in m.as_string()
                and f"https://tickets.example.test/?ticket={ticket_id}" in m.get_content() for m in enviados)
+    respuesta_publica = enviados[0]
+    assert "texto público privado del ticket" in respuesta_publica.get_content()
+    assert "Respondé desde el sistema" in respuesta_publica.get_content()
 
 
 def test_preferencia_y_perdida_de_permiso(monkeypatch, entorno_ticket):
@@ -112,6 +119,26 @@ def test_preferencia_y_perdida_de_permiso(monkeypatch, entorno_ticket):
     assert not enviados  # El trabajador revalida la cuenta antes de entregar.
 
 
+def test_respuesta_del_solicitante_envia_correo_al_tecnico(monkeypatch, entorno_ticket):
+    preparar(monkeypatch, entorno_ticket)
+    cliente = entorno_ticket["cliente"]
+    ticket_id = entorno_ticket["ticket_id"]
+    enviados = []
+    monkeypatch.setattr(worker, "entregar", enviados.append)
+    sesion(cliente, entorno_ticket["tecnico"])
+    assert cliente.post(f"/api/tickets/{ticket_id}/mensajes", headers=ORIGEN,
+                        json={"contenido": "¿Podés probar de nuevo?", "visibilidad": "PUBLICO"}).status_code == 201
+    assert worker.procesar_uno()
+    sesion(cliente, entorno_ticket["solicitante"])
+    assert cliente.post(f"/api/tickets/{ticket_id}/mensajes", headers=ORIGEN,
+                        json={"contenido": "Sigue sin funcionar", "visibilidad": "PUBLICO"}).status_code == 201
+    assert worker.procesar_uno()
+    assert len(enviados) == 2
+    assert enviados[-1]["To"] == entorno_ticket["conexion"].scalar(
+        text("SELECT correo_electronico FROM usuarios WHERE id=:id"), {"id": entorno_ticket["tecnico"]["id"]})
+    assert "Sigue sin funcionar" in enviados[-1].get_content()
+
+
 def test_error_smtp_no_revierte_ticket_y_reintenta_solo_antes_de_enviar(monkeypatch, entorno_ticket):
     preparar(monkeypatch, entorno_ticket)
     cliente = entorno_ticket["cliente"]
@@ -134,6 +161,26 @@ def test_error_smtp_no_revierte_ticket_y_reintenta_solo_antes_de_enviar(monkeypa
     """))
     monkeypatch.setattr(worker, "entregar", lambda _m: (_ for _ in ()).throw(RuntimeError()))
     assert worker.procesar_uno()
+    assert entorno_ticket["conexion"].scalar(text("""
+        SELECT estado FROM correos_ticket_pendientes ORDER BY id DESC LIMIT 1
+    """)) == "INCIERTO"
+    assert not worker.procesar_uno()
+
+
+def test_interrupcion_no_reenvia_un_correo_incierto(monkeypatch, entorno_ticket):
+    preparar(monkeypatch, entorno_ticket)
+    worker.verificar_esquema()
+    cliente = entorno_ticket["cliente"]
+    sesion(cliente, entorno_ticket["tecnico"])
+    assert cliente.post(f"/api/tickets/{entorno_ticket['ticket_id']}/mensajes",
+                        headers=ORIGEN, json={"contenido": "Mensaje público para cola",
+                                              "visibilidad": "PUBLICO"}).status_code == 201
+    entorno_ticket["conexion"].execute(text("""
+        UPDATE correos_ticket_pendientes
+        SET estado='ENVIANDO', proximo_intento_en=NOW() - INTERVAL '10 minutes'
+        WHERE estado='PENDIENTE'
+    """))
+    assert worker.marcar_envios_interrumpidos() == 1
     assert entorno_ticket["conexion"].scalar(text("""
         SELECT estado FROM correos_ticket_pendientes ORDER BY id DESC LIMIT 1
     """)) == "INCIERTO"

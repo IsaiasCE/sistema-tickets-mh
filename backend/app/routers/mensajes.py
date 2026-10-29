@@ -247,6 +247,43 @@ def enviar_mensaje(
 
     mensaje = dict(resultado.mappings().one())
 
+    # La conversacion publica mueve el trabajo entre tecnico y solicitante.
+    # Una nota interna no solicita una respuesta al usuario.
+    estado_anterior = ticket["estado"]
+    estado_nuevo = estado_anterior
+    if datos.visibilidad == "PUBLICO":
+        if acceso["es_tecnico_asignado"] and estado_anterior in (
+            "ASIGNADO", "EN_PROGRESO", "REABIERTO"
+        ):
+            estado_nuevo = "EN_ESPERA_USUARIO"
+        elif acceso["es_solicitante"] and estado_anterior == "EN_ESPERA_USUARIO":
+            estado_nuevo = "EN_PROGRESO"
+
+    if estado_nuevo != estado_anterior:
+        db.execute(
+            text("UPDATE tickets SET estado = :estado WHERE id = :ticket_id"),
+            {"estado": estado_nuevo, "ticket_id": ticket_id}
+        )
+        # El mensaje ya genera la notificacion. Este evento conserva la
+        # auditoria del estado sin enviar un aviso duplicado.
+        db.execute(
+            text("""
+                INSERT INTO historial_ticket (
+                    ticket_id, actor_id, accion, campo_modificado,
+                    valor_anterior, valor_nuevo, detalle
+                ) VALUES (
+                    :ticket_id, :actor_id, 'CAMBIO_ESTADO_AUTO', 'estado',
+                    :anterior, :nuevo, 'Transicion por mensaje publico'
+                )
+            """),
+            {
+                "ticket_id": ticket_id,
+                "actor_id": usuario["id"],
+                "anterior": estado_anterior,
+                "nuevo": estado_nuevo,
+            }
+        )
+
     # Registrar el evento en el historial.
     # No duplicamos el contenido del mensaje.
     accion = (
@@ -261,12 +298,16 @@ def enviar_mensaje(
                 ticket_id,
                 actor_id,
                 accion,
+                campo_modificado,
+                valor_nuevo,
                 detalle
             )
             VALUES (
                 :ticket_id,
                 :actor_id,
                 :accion,
+                'mensaje_id',
+                :mensaje_id,
                 :detalle
             )
         """),
@@ -274,6 +315,7 @@ def enviar_mensaje(
             "ticket_id": ticket_id,
             "actor_id": usuario["id"],
             "accion": accion,
+            "mensaje_id": str(mensaje["id"]),
             "detalle": (
                 f"Mensaje registrado con ID "
                 f"{mensaje['id']}"
@@ -286,7 +328,8 @@ def enviar_mensaje(
 
     return {
         "mensaje": "Mensaje registrado correctamente",
-        "datos": mensaje
+        "datos": mensaje,
+        "estado_ticket": estado_nuevo
     }
 
 

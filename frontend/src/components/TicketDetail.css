@@ -1,3 +1,4 @@
+@layer legacy {
 /* ==========================================
    DETALLE DEL TICKET - MARTINEZ HNOS.
    ========================================== */
@@ -657,44 +658,91 @@
 }
 
 
-/* ==========================================
-   CAMBIO DE ESTADO DEL TICKET
-   ========================================== */
+/* Flujo de atención y adjuntos. */
+.td-columnas { grid-template-columns: minmax(0, 1fr); }
+.td-columnas > .td-panel-soluciones { border-left: 4px solid #6b64b4; }
+.td-panel-soluciones .td-seccion-titulo { margin-bottom: 8px; }
+.td-seccion-ayuda { margin: 0 0 20px; color: #65758c; font-size: 13px; line-height: 1.6; }
+.td-resumen-flujo { display: flex; flex-wrap: wrap; gap: 9px 18px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e8edf5; }
+.td-resumen-flujo span { display: inline-flex; align-items: center; gap: 6px; color: #526783; font-size: 12px; }
+.td-resumen-flujo strong { color: #273954; }
+.td-mensajes { max-height: 560px; overflow-y: auto; padding-right: 5px; }
+.td-adjunto-mensaje { display: inline-flex; align-items: center; gap: 5px; color: #3159ac; font-size: 12px; font-weight: 700; padding: 7px 0; overflow-wrap: anywhere; }
+.td-formulario-adjunto { display: flex; flex-direction: column; gap: 9px; max-width: 540px; padding: 16px; margin-bottom: 18px; border: 1px solid #dce5f3; border-radius: 12px; background: #f7f9fe; }
+.td-formulario-adjunto label { margin: 0; }
+.td-formulario-adjunto input[type="file"], .td-formulario-mensaje input[type="file"] { width: 100%; height: auto; padding: 10px; margin: 0; }
+.td-formulario-adjunto small, .td-formulario-mensaje small { color: #61748f; line-height: 1.5; overflow-wrap: anywhere; }
+.td-formulario-adjunto .td-enviar { align-self: flex-start; }
+.td-progreso { display: grid; gap: 8px; margin-bottom: 12px; color: #3159ac; font-size: 12px; }
+.td-progreso progress { width: min(100%, 440px); height: 10px; accent-color: #3159ac; }
+.td-reintento { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+@media (max-width: 550px) { .td-formulario-adjunto .td-enviar { width: 100%; } }
 
-.td-panel-estado {
-  border-left: 4px solid #3159ac;
+/* El trabajo ocurre a la derecha; el contexto y los archivos quedan compactos. */
+.td-workspace { display: grid; grid-template-columns: minmax(245px, 280px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.td-sidebar { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.td-sidebar .td-panel { padding: 20px; }
+.td-informacion h3 { margin-bottom: 18px; }
+.td-informacion .td-datos { grid-template-columns: 1fr; gap: 15px; }
+.td-informacion .td-datos > div { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 2px 9px; align-items: start; }
+.td-informacion .td-datos svg { grid-row: 1 / span 2; margin: 1px 0 0; }
+.td-informacion .td-datos span { margin: 0; }
+.td-informacion .td-datos strong { grid-column: 2; }
+.td-archivos-panel .td-seccion-titulo { margin-bottom: 14px; }
+.td-archivos-panel .td-archivo { flex-wrap: wrap; gap: 8px; }
+.td-archivos-panel .td-archivo-icono { width: 32px; height: 32px; }
+.td-archivos-panel .td-descargar { margin-left: 40px; padding: 5px; }
+.td-archivos-panel .td-formulario-adjunto { padding: 12px; }
+.td-archivos-panel .td-formulario-adjunto .td-enviar { align-self: stretch; }
+.td-columnas { grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+.td-panel-chat { border-top: 3px solid #3159ac; }
+.td-columnas > .td-panel-soluciones { border-left: 0; border-top: 3px solid #6b64b4; }
+.td-sincronizado { display: inline-flex; align-items: center; gap: 7px; color: #56718f; font-size: 12px; font-weight: 700; }
+.td-panel-chat .td-mensajes { max-height: min(54vh, 540px); min-height: 170px; }
+.td-panel-chat .td-formulario-mensaje { margin-top: 16px; }
+.td-panel-chat .td-campo textarea { min-height: 96px; }
+@media (max-width: 1180px) {
+  .td-workspace { grid-template-columns: minmax(0, 1fr); }
+  .td-columnas { order: 1; }
+  .td-sidebar { order: 2; position: static; max-height: none; overflow: visible; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (max-width: 620px) { .td-sidebar { display: flex; } .td-sincronizado { font-size: 11px; } }
 
-.td-panel-estado .td-formulario-titulo {
-  margin-bottom: 12px;
+.td-estado-automatico { margin: 0; padding: 10px 12px; border-radius: 8px; background: #edf3ff; color: #31598f; font-size: 12px; line-height: 1.5; }
+
+.td-panel[hidden] { display: none; }
+.td-vistas { display: flex; flex-wrap: wrap; gap: 8px; padding: 5px; background: #eaf0f9; border-radius: 12px; align-self: flex-start; }
+.td-vistas button { border: 0; border-radius: 9px; padding: 11px 17px; background: transparent; color: #4c607e; font-weight: 700; cursor: pointer; }
+.td-vistas button[aria-current="page"] { background: #fff; color: #244f9c; box-shadow: 0 2px 7px #12284b1c; }
+.td-vistas button:focus-visible, .td-perfil-link:focus-visible { outline: 3px solid #477bcc; outline-offset: 2px; }
+.td-vistas span { margin-left: 6px; background: #dce6fa; padding: 2px 6px; border-radius: 6px; }
+.td-contexto-corto { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: #263954; }
+.td-perfil-link { border: 0; padding: 0; background: transparent; color: #285cb1; font: inherit; font-weight: 750; text-decoration: underline; cursor: pointer; text-align: left; }
+.td-workspace[data-vista="archivos"] { grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); }
+.td-workspace[data-vista="archivos"] .td-sidebar { width: 100%; }
+.td-workspace[data-vista="archivos"] .td-columnas { display: block; }
+.td-workspace[data-vista="archivos"] .td-formulario-adjunto { max-width: none; }
+.td-formulario-adjunto input[type="file"]::file-selector-button,
+.td-formulario-mensaje input[type="file"]::file-selector-button { font: inherit; font-weight: 700; color: var(--primary); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-right: 10px; cursor: pointer; }
+@media (max-width: 700px) {
+  .td-panel { padding: 18px; }
+  .td-workspace { grid-template-columns: minmax(0, 1fr); }
+  .td-sidebar { display: flex; }
+  .td-columnas { min-width: 0; }
 }
+.td-resumen-conversacion > p { color: #526783; font-size: 13px; }
+.td-resumen-mensajes { display: grid; gap: 10px; margin: 18px 0; }
+.td-resumen-mensajes article { padding: 12px; border: 1px solid #dce5f3; border-radius: 9px; background: #f7f9fe; }
+.td-resumen-mensajes strong { color: #243b5b; font-size: 12px; }
+.td-resumen-mensajes span { display: block; font-size: 11px; color: #6b7c92; }
+.td-resumen-mensajes p { margin: 7px 0 0; font-size: 12px; color: #425772; overflow-wrap: anywhere; }
+.td-solucion { border-left: 4px solid #6b64b4; }
+.td-solucion-titulo strong { display: inline-flex; align-items: center; gap: 6px; }
+.td-adjunto-mensaje { display: flex; flex-wrap: wrap; gap: 8px; }
+.td-adjunto-mensaje a { color: #3159ac; }
+.td-miniatura-link { width: 100%; display: block; }
+.td-miniatura { display: block; max-width: 100%; max-height: 230px; border-radius: 9px; border: 1px solid #dce5f3; object-fit: contain; background: #fff; }
+@media (max-width: 1180px) { .td-workspace[data-vista="archivos"] { grid-template-columns: minmax(0, 1fr); } .td-workspace[data-vista="archivos"] .td-sidebar { order: 1; } .td-workspace[data-vista="archivos"] .td-columnas { order: 2; } }
+@media (max-width: 620px) { .td-vistas { width: 100%; } .td-vistas button { flex: 1; } }
 
-.td-descripcion-estado {
-  color: #718098;
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 0 0 22px;
-}
-
-.td-form-cambio-estado {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.td-form-cambio-estado .td-campo select,
-.td-form-cambio-estado .td-campo textarea {
-  width: 100%;
-  margin: 0;
-}
-
-.td-form-cambio-estado .td-enviar {
-  align-self: flex-end;
-  margin-top: 2px;
-}
-
-@media (max-width: 550px) {
-  .td-form-cambio-estado .td-enviar {
-    width: 100%;
-  }
 }

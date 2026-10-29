@@ -11,7 +11,7 @@ type Form = { ci: string; nombre_completo: string; correo_electronico: string; t
 const empty: Form = { ci: "", nombre_completo: "", correo_electronico: "", telefono: "", puesto_id: "", rol: "USUARIO" };
 const limit = 20;
 
-export default function UsuariosAdmin({ adminId }: { adminId: number }) {
+export default function UsuariosAdmin({ adminId, usuarioSeleccionado = null }: { adminId: number; usuarioSeleccionado?: number | null }) {
     const [users, setUsers] = useState<Usuario[]>([]);
     const [posts, setPosts] = useState<Puesto[]>([]);
     const [total, setTotal] = useState(0);
@@ -26,6 +26,8 @@ export default function UsuariosAdmin({ adminId }: { adminId: number }) {
     const [notice, setNotice] = useState("");
     const [search, setSearch] = useState("");
     const [editing, setEditing] = useState<Usuario | null>(null);
+    const [perfil, setPerfil] = useState<Usuario | null>(null);
+    const [errorPerfil, setErrorPerfil] = useState("");
     const [modalOpen, setModalOpen] = useState(false);
     const [form, setForm] = useState<Form>(empty);
     const dialogRef = useRef<HTMLDivElement>(null);
@@ -34,6 +36,15 @@ export default function UsuariosAdmin({ adminId }: { adminId: number }) {
     const savingRef = useRef(false);
 
     useEffect(() => { savingRef.current = saving; }, [saving]);
+
+    useEffect(() => {
+        if (usuarioSeleccionado === null) { setPerfil(null); return; }
+        let active = true;
+        adminRequest<Usuario>(`/api/usuarios/${usuarioSeleccionado}`)
+            .then((data) => { if (active) { setPerfil(data); setErrorPerfil(""); } })
+            .catch((err) => { if (active) setErrorPerfil(errorMessage(err)); });
+        return () => { active = false; };
+    }, [usuarioSeleccionado, revision]);
 
     useEffect(() => {
         let active = true;
@@ -156,6 +167,13 @@ export default function UsuariosAdmin({ adminId }: { adminId: number }) {
     const roleLabel: Record<string, string> = { ADMIN: "Administrador", TECNICO: "Técnico", USUARIO: "Usuario" };
     return <section className="td-panel ac-panel ac-users">
         <div className="ac-header"><div><span className="ac-eyebrow">Administración de cuentas</span><h2><Users size={22} /> Directorio de usuarios</h2><p>Consultá cuentas, roles y estado. Editá los datos desde cada fila.</p></div><button className="td-boton" type="button" onClick={reload} disabled={loading || saving}><RefreshCw size={17} /> Actualizar</button></div>
+        {errorPerfil && <p className="td-error-mensaje" role="alert">{errorPerfil}</p>}
+        {perfil && <section className="ac-perfil-directo" aria-label={`Perfil de ${perfil.nombre_completo}`}>
+            <div><span className="ac-eyebrow">Perfil seleccionado</span><h3>{perfil.nombre_completo}</h3>
+                <p>{perfil.correo_electronico} · {perfil.roles.join(", ")} · {perfil.activo ? "Activo" : "Inactivo"}</p>
+                <p>CI: {perfil.ci} · Teléfono: {perfil.telefono || "No registrado"}</p></div>
+            <button className="td-boton" type="button" onClick={(e) => openForm(perfil, e.currentTarget)} disabled={saving || !postsReady}>Editar perfil</button>
+        </section>}
         {!modalOpen && error && <p className="td-error-mensaje" role="alert">{error}</p>}
         {notice && <p className="td-exito-mensaje" role="status">{notice}</p>}
         <div className="ac-toolbar ac-toolbar-users"><div><h3>Usuarios registrados <span className="ac-count">{loaded ? total : loading ? "…" : "—"}</span></h3><p className="ac-help">{!loaded ? loading ? "Cargando usuarios…" : "Total no disponible." : search.trim() ? `${shown.length} ${shown.length === 1 ? "coincidencia" : "coincidencias"} en esta página` : `Mostrando ${users.length ? (page - 1) * limit + 1 : 0}–${(page - 1) * limit + users.length} de ${total}`}</p></div><div className="ac-toolbar-actions"><input className="ac-search" aria-label="Buscar usuarios en esta página" placeholder="Nombre, cédula o correo" value={search} onChange={(e) => setSearch(e.target.value)} /><button className="td-enviar ac-add" type="button" onClick={(e) => openForm(null, e.currentTarget)} disabled={loading || postsLoading || !postsReady || saving}><Plus size={17} /> Añadir usuario</button></div></div>

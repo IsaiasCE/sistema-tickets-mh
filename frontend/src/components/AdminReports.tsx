@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertCircle, BarChart3, CalendarDays, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import useAutoRefresh from "../useAutoRefresh";
+import { AlertCircle, BarChart3, CalendarDays, Download, RefreshCw } from "lucide-react";
 import { adminRequest, errorMessage } from "./adminApi";
 import "./AdminReports.css";
 
@@ -16,9 +17,9 @@ type Resumen = {
     tendencia: { creados: Periodo[]; cerrados: Periodo[] };
     opciones: { categorias: { id: number; nombre: string }[]; tecnicos: { id: number; nombre: string }[] };
 };
-type Filtros = { desde: string; hasta: string; categoria_id: string; tecnico_id: string };
+type Filtros = { desde: string; hasta: string; categoria_id: string; tecnico_id: string; estado: string };
 
-const inicial: Filtros = { desde: "", hasta: "", categoria_id: "", tecnico_id: "" };
+const inicial: Filtros = { desde: "", hasta: "", categoria_id: "", tecnico_id: "", estado: "" };
 const nombreEstado: Record<string, string> = {
     NUEVO: "Nuevo", ASIGNADO: "Asignado", EN_PROGRESO: "En progreso",
     EN_ESPERA_USUARIO: "En espera", SOLUCION_PROPUESTA: "Solución propuesta",
@@ -28,6 +29,11 @@ const nombrePrioridad: Record<string, string> = {
     BAJA: "Baja", MEDIA: "Media", ALTA: "Alta", URGENTE: "Urgente", SIN_DEFINIR: "Sin definir",
 };
 const numero = new Intl.NumberFormat("es-PY");
+function parametrosDe(filtros: Filtros) {
+    const params = new URLSearchParams();
+    Object.entries(filtros).forEach(([clave, valor]) => { if (valor) params.set(clave, valor); });
+    return params;
+}
 
 function Barras({ items, total, tipo }: { items: Grupo[]; total: number; tipo: "estado" | "prioridad" }) {
     const codigos = tipo === "estado" ? Object.keys(nombreEstado) : Object.keys(nombrePrioridad);
@@ -44,19 +50,21 @@ export default function AdminReports() {
     const [filtros, setFiltros] = useState<Filtros>(inicial);
     const [aplicados, setAplicados] = useState<Filtros>(inicial);
     const [revision, setRevision] = useState(0);
+    const consultaPendiente = useRef(false);
+    useAutoRefresh(setRevision, 10000, consultaPendiente);
     const [datos, setDatos] = useState<Resumen | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
+    const [descargando, setDescargando] = useState<"resumen" | "detalle" | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
-        const params = new URLSearchParams();
-        Object.entries(aplicados).forEach(([clave, valor]) => { if (valor) params.set(clave, valor); });
-        adminRequest<Resumen>(`/api/reportes/resumen?${params}`, { signal: controller.signal })
-            .then((resultado) => { if (!controller.signal.aborted) setDatos(resultado); })
-            .catch((fallo: unknown) => { if (!controller.signal.aborted) { setDatos(null); setError(errorMessage(fallo)); } })
-            .finally(() => { if (!controller.signal.aborted) setCargando(false); });
-        return () => controller.abort();
+        consultaPendiente.current = true;
+        adminRequest<Resumen>(`/api/reportes/resumen?${parametrosDe(aplicados)}`, { signal: controller.signal })
+            .then((resultado) => { if (!controller.signal.aborted) { setDatos(resultado); setError(""); } })
+            .catch((fallo: unknown) => { if (!controller.signal.aborted) setError(errorMessage(fallo)); })
+            .finally(() => { if (!controller.signal.aborted) { setCargando(false); consultaPendiente.current = false; } });
+        return () => { controller.abort(); consultaPendiente.current = false; };
     }, [aplicados, revision]);
 
     const tendencia = useMemo(() => {
@@ -87,11 +95,33 @@ export default function AdminReports() {
         setRevision((actual) => actual + 1);
     }
 
+    async function descargar(tipo: "resumen" | "detalle") {
+        setDescargando(tipo);
+        setError("");
+        try {
+            const respuesta = await fetch(`/api/reportes/exportar/${tipo}.csv?${parametrosDe(aplicados)}`, { credentials: "same-origin" });
+            if (!respuesta.ok) {
+                const datos = await respuesta.json().catch(() => null);
+                throw new Error(typeof datos?.detail === "string" ? datos.detail : `No se pudo descargar el reporte (HTTP ${respuesta.status}).`);
+            }
+            const archivo = await respuesta.blob();
+            const url = URL.createObjectURL(archivo);
+            const enlace = document.createElement("a");
+            enlace.href = url;
+            enlace.download = `reporte_${tipo}_tickets.csv`;
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (fallo) { setError(errorMessage(fallo)); }
+        finally { setDescargando(null); }
+    }
+
     return <section className="ar-panel" aria-label="Estadísticas administrativas">
         <div className="ar-encabezado"><div>
             <span className="ar-etiqueta"><BarChart3 size={16} /> ANÁLISIS DE SOPORTE</span>
             <h2>Visión general</h2>
-            <p>Datos completos de tickets, actualizados al consultar el reporte.</p>
+            <p>Datos completos de tickets, sincronizados automáticamente.</p>
         </div><button className="ar-actualizar" onClick={actualizar} disabled={cargando}><RefreshCw size={17} /> Actualizar</button></div>
 
         <form className="ar-filtros" onSubmit={aplicar}>
@@ -99,10 +129,17 @@ export default function AdminReports() {
             <label>Hasta <input type="date" value={filtros.hasta} onChange={(e) => setFiltros({ ...filtros, hasta: e.target.value })} /></label>
             <label>Categoría <select value={filtros.categoria_id} onChange={(e) => setFiltros({ ...filtros, categoria_id: e.target.value })}><option value="">Todas</option>{datos?.opciones.categorias.map((c) => <option value={c.id} key={c.id}>{c.nombre}</option>)}</select></label>
             <label>Técnico <select value={filtros.tecnico_id} onChange={(e) => setFiltros({ ...filtros, tecnico_id: e.target.value })}><option value="">Todos</option>{datos?.opciones.tecnicos.map((t) => <option value={t.id} key={t.id}>{t.nombre}</option>)}</select></label>
+            <label>Estado <select value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}><option value="">Todos</option>{Object.entries(nombreEstado).map(([codigo, nombre]) => <option value={codigo} key={codigo}>{nombre}</option>)}</select></label>
             <button className="ar-aplicar" type="submit">Aplicar filtros</button>
             <button className="ar-limpiar" type="button" onClick={() => { setFiltros(inicial); setAplicados(inicial); actualizar(); }}>Limpiar</button>
         </form>
         <p className="ar-nota"><CalendarDays size={14} /> Las fechas filtran la creación del ticket. Sin fechas se incluye todo el historial.</p>
+
+        <div className="ar-descargas" aria-label="Descargar reporte">
+            <div><h3>Descargar reporte</h3><p>Archivos CSV compatibles con Excel, con los filtros aplicados y todos los tickets del resultado.</p></div>
+            <button type="button" disabled={!!descargando} onClick={() => void descargar("resumen")}><Download size={16} /> {descargando === "resumen" ? "Descargando…" : "Resumen CSV"}</button>
+            <button type="button" disabled={!!descargando} onClick={() => void descargar("detalle")}><Download size={16} /> {descargando === "detalle" ? "Descargando…" : "Detalle CSV"}</button>
+        </div>
 
         {error && <div className="ar-error" role="alert"><AlertCircle size={18} /> {error}</div>}
         {cargando && <p className="ar-cargando" role="status">Cargando estadísticas…</p>}

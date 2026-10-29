@@ -1,10 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>frontend</title>
+    <title>Sistema de Tickets · Martínez Hnos.</title>
+    <script>
+      try {
+        const saved = localStorage.getItem('mh-theme');
+        const theme = saved === 'light' || saved === 'dark' ? saved :
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      } catch { /* El control de tema aplicará la preferencia al iniciar. */ }
+    </script>
   </head>
   <body>
     <div id="root"></div>

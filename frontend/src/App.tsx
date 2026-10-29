@@ -15,6 +15,18 @@ type Usuario = {
   debe_cambiar_password: boolean;
 };
 
+function validarUsuario(datos: unknown): Usuario {
+  if (!datos || typeof datos !== "object") throw new Error("La sesión devolvió un perfil inesperado.");
+  const usuario = datos as Record<string, unknown>;
+  if (typeof usuario.id !== "number" || !Number.isSafeInteger(usuario.id) ||
+      typeof usuario.nombre_completo !== "string" ||
+      typeof usuario.correo_electronico !== "string" ||
+      !Array.isArray(usuario.roles) || !usuario.roles.every((rol) => typeof rol === "string")) {
+    throw new Error("La sesión devolvió un perfil inesperado.");
+  }
+  return usuario as Usuario;
+}
+
 // Obtener un mensaje de error desde FastAPI.
 async function obtenerError(respuesta: Response): Promise<string> {
   const datos = await respuesta.json().catch(() => null);
@@ -54,6 +66,19 @@ function App() {
   const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  const [bloqueo, setBloqueo] = useState<{ correo: string; hasta: number } | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem("login-bloqueo") || "null"); } catch { return null; }
+  });
+  const [ahora, setAhora] = useState(Date.now());
+  const correoNormalizado = correo.trim().toLowerCase();
+  const segundosBloqueo = bloqueo?.correo === correoNormalizado
+    ? Math.max(0, Math.ceil((bloqueo.hasta - ahora) / 1000)) : 0;
+
+  useEffect(() => {
+    if (!bloqueo) return;
+    const timer = window.setInterval(() => setAhora(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [bloqueo]);
 
   useEffect(() => {
     if (accessLink) window.history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -88,7 +113,7 @@ function App() {
           throw new Error(await obtenerError(respuesta));
         }
 
-        const datos: Usuario = await respuesta.json();
+        const datos = validarUsuario(await respuesta.json());
 
         if (!controller.signal.aborted) {
           setUsuario(datos);
@@ -119,6 +144,7 @@ function App() {
 
   async function iniciarSesion(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
+    if (segundosBloqueo > 0) return;
 
     setProcesando(true);
     setError("");
@@ -138,6 +164,13 @@ function App() {
       });
 
       if (!respuesta.ok) {
+        if (respuesta.status === 429) {
+          const segundos = Number(respuesta.headers.get("Retry-After"));
+          const hasta = Date.now() + (Number.isFinite(segundos) && segundos > 0 ? segundos : 3600) * 1000;
+          const nuevoBloqueo = { correo: correoNormalizado, hasta };
+          setBloqueo(nuevoBloqueo);
+          sessionStorage.setItem("login-bloqueo", JSON.stringify(nuevoBloqueo));
+        }
         throw new Error(await obtenerError(respuesta));
       }
 
@@ -151,9 +184,11 @@ function App() {
         throw new Error(await obtenerError(perfil));
       }
 
-      const datos: Usuario = await perfil.json();
+      const datos = validarUsuario(await perfil.json());
 
       setUsuario(datos);
+      setBloqueo(null);
+      sessionStorage.removeItem("login-bloqueo");
       setContrasena("");
       setAviso("Sesion iniciada correctamente.");
     } catch (err) {
@@ -270,6 +305,7 @@ function App() {
       }
 
       setUsuario(null);
+      try { window.sessionStorage.removeItem(`mh-ticket-draft-${usuario?.id}`); } catch { /* sin almacenamiento */ }
       setCorreo("");
       setContrasena("");
       setActual("");
@@ -361,9 +397,10 @@ function App() {
             <button
               className="boton-primario"
               type="submit"
-              disabled={procesando}
+              disabled={procesando || (!recovering && segundosBloqueo > 0)}
             >
-              {procesando ? "Procesando..." : recovering ? "Solicitar enlace" : "Iniciar sesión"}
+              {procesando ? "Procesando..." : recovering ? "Solicitar enlace" : segundosBloqueo > 0
+                ? `Bloqueado · ${Math.floor(segundosBloqueo / 60)}:${String(segundosBloqueo % 60).padStart(2, "0")}` : "Iniciar sesión"}
             </button>
           </form>
 

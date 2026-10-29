@@ -56,19 +56,26 @@ def listar_notificaciones(
     filtro = filtro_visible(usuario)
     acceso = construir_filtro_acceso(usuario)
     parametros = {"usuario_id": usuario["id"]}
-    no_leidas = db.scalar(text(f"""
-        SELECT COUNT(*) FROM notificaciones n
-        JOIN tickets t ON t.id = n.ticket_id
-        WHERE n.destinatario_id = :usuario_id AND n.leido_en IS NULL AND {filtro}
-    """), parametros)
-    filas = db.execute(text(f"""
-        SELECT n.id, n.ticket_id, n.tipo, n.titulo, n.creado_en, n.leido_en,
-               t.numero AS numero_ticket, ({acceso}) AS accesible
-        FROM notificaciones n JOIN tickets t ON t.id = n.ticket_id
-        WHERE n.destinatario_id = :usuario_id AND {filtro}
-        ORDER BY n.creado_en DESC, n.id DESC LIMIT :limite
+    # El contador y la página comparten una sola consulta por cada sondeo.
+    resultado = db.execute(text(f"""
+        SELECT contador.no_leidas, v.id, v.ticket_id, v.tipo, v.titulo,
+               v.creado_en, v.leido_en, v.numero_ticket, v.accesible
+        FROM (
+            SELECT COUNT(*) AS no_leidas FROM notificaciones n
+            JOIN tickets t ON t.id = n.ticket_id
+            WHERE n.destinatario_id = :usuario_id AND n.leido_en IS NULL AND {filtro}
+        ) contador LEFT JOIN LATERAL (
+            SELECT n.id, n.ticket_id, n.tipo, n.titulo, n.creado_en, n.leido_en,
+                   t.numero AS numero_ticket, ({acceso}) AS accesible
+            FROM notificaciones n JOIN tickets t ON t.id = n.ticket_id
+            WHERE n.destinatario_id = :usuario_id AND {filtro}
+            ORDER BY n.creado_en DESC, n.id DESC LIMIT :limite
+        ) v ON TRUE
     """), {**parametros, "limite": limite}).mappings().all()
-    return {"no_leidas": no_leidas, "notificaciones": [dict(fila) for fila in filas]}
+    no_leidas = resultado[0]["no_leidas"] if resultado else 0
+    filas = [{clave: valor for clave, valor in fila.items() if clave != "no_leidas"}
+             for fila in resultado if fila["id"] is not None]
+    return {"no_leidas": no_leidas, "notificaciones": filas}
 
 
 @router.patch("/{notificacion_id}/leer", dependencies=[Depends(validar_origen)])

@@ -1,3 +1,4 @@
+@layer legacy {
 
 * {
   box-sizing: border-box;
@@ -8,9 +9,20 @@ body {
   min-width: 320px;
 }
 
+html[data-theme="dark"] body { background: #101b2c; color: #e5edf7; }
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder { color: #9eb0c7; opacity: 1; }
+html[data-theme="dark"] :is(button, input, textarea, select, a):focus-visible { outline: 3px solid #8db4ff; outline-offset: 2px; }
+
 button,
 input,
 textarea,
 select {
   font: inherit;
 }
+
+}
+
+/* Base shared by every view, including the recovery screen. */
+html { font-family: Inter, Arial, sans-serif; }
+body { font-family: inherit; }

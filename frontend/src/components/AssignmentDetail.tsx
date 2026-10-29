@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import useAutoRefresh from "../useAutoRefresh";
 import { AlertCircle, ArrowLeft, RefreshCw } from "lucide-react";
 import AdminTicketActions from "./AdminTicketActions";
 import ReassignmentRequests from "./ReassignmentRequests";
@@ -23,6 +24,7 @@ export default function AssignmentDetail({ ticketId, onVolver }: Props) {
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
     const [recarga, setRecarga] = useState(0);
+    useAutoRefresh(setRecarga, 5000);
 
     useEffect(() => {
         const controller = new AbortController();

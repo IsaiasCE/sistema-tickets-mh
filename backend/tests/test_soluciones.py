@@ -14,14 +14,7 @@ def test_propuestas_decisiones_y_permisos(entorno_ticket):
     iniciar_sesion(cliente, entorno_ticket["tecnico"])
     propuesta = {"descripcion": "Se reparó el equipo y se verificó su funcionamiento."}
 
-    # El técnico asignado debe iniciar el trabajo antes de proponer.
-    assert cliente.post(ruta, headers=ORIGEN, json=propuesta).status_code == 409
-    assert cliente.patch(
-        f"/api/tickets/{ticket_id}/estado",
-        headers=ORIGEN,
-        json={"estado": "EN_PROGRESO", "motivo": "Inicio del diagnóstico"},
-    ).status_code == 200
-
+    # La propuesta no exige un cambio manual de estado previo.
     respuesta = cliente.post(ruta, headers=ORIGEN, json=propuesta)
     assert respuesta.status_code == 201
     primera_id = respuesta.json()["solucion_id"]
@@ -55,11 +48,7 @@ def test_propuestas_decisiones_y_permisos(entorno_ticket):
     assert rechazo.json()["estado_ticket"] == "REABIERTO"
 
     iniciar_sesion(cliente, entorno_ticket["tecnico"])
-    assert cliente.patch(
-        f"/api/tickets/{ticket_id}/estado",
-        headers=ORIGEN,
-        json={"estado": "EN_PROGRESO", "motivo": "Se revisa de nuevo"},
-    ).status_code == 200
+    # Tras un rechazo se conserva el técnico y puede proponer otra solución.
     nueva = cliente.post(
         ruta,
         headers=ORIGEN,

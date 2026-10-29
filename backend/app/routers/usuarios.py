@@ -200,6 +200,29 @@ def listar_usuarios(
     }
 
 
+# Perfil de un usuario para el directorio administrativo.
+@router.get("/{usuario_id}")
+def obtener_usuario(
+    usuario_id: int,
+    admin: dict = Depends(requerir_admin),
+    db: Session = Depends(get_db)
+):
+    fila = db.execute(text("""
+        SELECT u.id, u.ci, u.nombre_completo, u.correo_electronico,
+               u.telefono, u.puesto_id, u.activo, u.debe_cambiar_password,
+               u.correo_verificado_en,
+               COALESCE(ARRAY_AGG(r.codigo ORDER BY r.codigo)
+                   FILTER (WHERE r.codigo IS NOT NULL), ARRAY[]::varchar[]) AS roles
+        FROM usuarios u
+        LEFT JOIN usuarios_roles ur ON ur.usuario_id = u.id
+        LEFT JOIN roles r ON r.id = ur.rol_id
+        WHERE u.id = :id GROUP BY u.id
+    """), {"id": usuario_id}).mappings().first()
+    if not fila:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    return dict(fila)
+
+
 # ==========================================
 # 2. CREAR USUARIO
 # ==========================================

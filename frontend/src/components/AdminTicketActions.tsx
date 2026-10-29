@@ -112,7 +112,7 @@ export default function AdminTicketActions({ ticketId, estado, prioridad, asigna
                 {finalizado && <small>Los tickets finalizados no admiten cambios de prioridad.</small>}
             </form>
             <form onSubmit={(evento) => void guardar(evento, "asignacion")}>
-                <label htmlFor="at-tecnico"><UserRound size={17} /> Técnico asignado: {asignadoAId === null ? "ninguno" : tecnicoActual ? `${tecnicoActual.nombre_completo} (#${asignadoAId})` : `usuario #${asignadoAId}`}</label>
+                <label htmlFor="at-tecnico"><UserRound size={17} /> Técnico asignado: {asignadoAId === null ? "ninguno" : tecnicoActual ? tecnicoActual.nombre_completo : "Nombre no disponible"}</label>
                 <select id="at-tecnico" value={tecnicoId} onChange={(e) => setTecnicoId(e.target.value)} disabled={!asignacionInicial || !prioridad || cargandoTecnicos || !!errorTecnicos || guardando !== null} required>
                     <option value="">{cargandoTecnicos ? "Cargando técnicos..." : "Elegí un técnico activo"}</option>
                     {tecnicos.map((tecnico) => <option key={tecnico.id} value={tecnico.id}>{tecnico.nombre_completo} (#{tecnico.id})</option>)}

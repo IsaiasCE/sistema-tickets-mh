@@ -146,10 +146,12 @@ def proponer_solucion(
             detail="Ticket no encontrado o no asignado"
         )
 
-    if ticket["estado"] != "EN_PROGRESO":
+    if ticket["estado"] not in (
+        "ASIGNADO", "EN_PROGRESO", "EN_ESPERA_USUARIO", "REABIERTO"
+    ):
         raise HTTPException(
             status_code=409,
-            detail="El ticket debe estar EN_PROGRESO"
+            detail="El ticket no admite propuestas en su estado actual"
         )
 
     # Verificar que no haya una solucion pendiente.
@@ -213,7 +215,7 @@ def proponer_solucion(
     registrar_historial(
         db, ticket_id, usuario["id"],
         "CAMBIO_ESTADO",
-        "estado", "EN_PROGRESO",
+        "estado", ticket["estado"],
         "SOLUCION_PROPUESTA",
         "Pendiente de confirmacion del solicitante"
     )

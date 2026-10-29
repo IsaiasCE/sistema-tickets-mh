@@ -1,3 +1,4 @@
+@layer legacy {
 /* ==========================================
    LISTADO DE TICKETS - MARTINEZ HNOS.
    ========================================== */
@@ -363,3 +364,5 @@
 .tk-filtros { background: #eaf1fb; border-color: #cfddf0; }
 .tk-tabla th { background: #dce8f7; color: #405b80; }
 .tk-tabla tbody tr:nth-child(even) { background: #f0f5fc; }
+
+}

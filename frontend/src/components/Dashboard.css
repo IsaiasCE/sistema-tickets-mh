@@ -1,3 +1,4 @@
+@layer legacy {
 /* ==========================================
    PANEL PRINCIPAL - MARTINEZ HNOS.
    ========================================== */
@@ -226,7 +227,7 @@
 
 .mh-content {
     width: 100%;
-    max-width: 1440px;
+    max-width: none;
     margin: 0 auto;
     padding: clamp(20px, 2.6vw, 35px);
 }
@@ -527,3 +528,5 @@
 
 .mh-tarjeta, .mh-modulo { background: #f9fbff; border-color: #d4e0f0; }
 @media (max-width: 900px) { .mh-cerrar-menu { color: #f3f7ff; } }
+
+}

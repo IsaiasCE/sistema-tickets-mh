@@ -15,6 +15,12 @@ type Notificacion = {
 
 type Datos = { no_leidas: number; notificaciones: Notificacion[] };
 
+function fechaNotificacion(valor: string): string {
+  const fecha = new Date(valor);
+  return Number.isNaN(fecha.getTime()) ? "Fecha no disponible"
+    : new Intl.DateTimeFormat("es-PY", { dateStyle: "medium", timeStyle: "short" }).format(fecha);
+}
+
 export default function NotificationCenter({ onAbrirTicket }: { onAbrirTicket: (id: number) => void }) {
   const [abierto, setAbierto] = useState(false);
   const [datos, setDatos] = useState<Datos | null>(null);
@@ -23,8 +29,11 @@ export default function NotificationCenter({ onAbrirTicket }: { onAbrirTicket: (
   const [procesando, setProcesando] = useState<number | "todas" | null>(null);
   const contenedor = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
+  const consultaPendiente = useRef(false);
 
   async function cargar(signal?: AbortSignal) {
+    if (consultaPendiente.current) return;
+    consultaPendiente.current = true;
     try {
       const respuesta = await fetch("/api/notificaciones", { credentials: "same-origin", signal });
       if (!respuesta.ok) throw new Error("No se pudieron cargar las notificaciones.");
@@ -33,6 +42,7 @@ export default function NotificationCenter({ onAbrirTicket }: { onAbrirTicket: (
     } catch {
       if (!signal?.aborted) setError("No se pudieron cargar las notificaciones.");
     } finally {
+      consultaPendiente.current = false;
       if (!signal?.aborted) setCargando(false);
     }
   }
@@ -42,7 +52,7 @@ export default function NotificationCenter({ onAbrirTicket }: { onAbrirTicket: (
     void cargar(controller.signal);
     const intervalo = window.setInterval(() => {
       if (document.visibilityState === "visible") void cargar(controller.signal);
-    }, 30000);
+    }, 5000);
     const alVolver = () => { if (document.visibilityState === "visible") void cargar(controller.signal); };
     document.addEventListener("visibilitychange", alVolver);
     return () => {
@@ -122,7 +132,7 @@ export default function NotificationCenter({ onAbrirTicket }: { onAbrirTicket: (
           <button type="button" className="mh-notificacion-enlace" onClick={() => void abrirTicket(n)} disabled={!n.accesible || procesando !== null}>
             <strong>{n.titulo}</strong>
             <span>Ticket {n.numero_ticket}</span>
-            <time dateTime={n.creado_en}>{new Intl.DateTimeFormat("es-PY", { dateStyle: "medium", timeStyle: "short" }).format(new Date(n.creado_en))}</time>
+            <time dateTime={n.creado_en}>{fechaNotificacion(n.creado_en)}</time>
             {!n.accesible && <span>Ya no tienes acceso a este ticket</span>}
           </button>
           {!n.leido_en && <button type="button" className="mh-notificacion-leer" aria-label={`Marcar como leída: ${n.titulo}, ticket ${n.numero_ticket}`}

@@ -35,6 +35,19 @@ def test_usuario_crea_ticket_con_categoria_activa(entorno_ticket):
     assert detalle.status_code == 200
     assert detalle.json()["categoria_id"] == categoria["id"]
     assert detalle.json()["creado_por_id"] == entorno_ticket["solicitante"]["id"]
+    assert detalle.json()["id"] == ticket["id"]
+    assert detalle.json()["numero"] == ticket["numero"]
+    assert detalle.json()["titulo"] == "Solicitud de soporte"
+
+    listado = cliente.get("/api/tickets")
+    assert listado.status_code == 200
+    assert any(item["id"] == ticket["id"] for item in listado.json()["tickets"])
+
+    iniciar_sesion(cliente, entorno_ticket["ajeno"])
+    assert cliente.get(f"/api/tickets/{ticket['id']}").status_code == 404
+
+    iniciar_sesion(cliente, entorno_ticket["admin"])
+    assert cliente.get(f"/api/tickets/{ticket['id']}").status_code == 200
 
 
 def test_tecnico_sin_rol_usuario_no_crea_ticket(entorno_ticket):

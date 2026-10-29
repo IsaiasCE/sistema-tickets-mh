@@ -1,3 +1,4 @@
+@layer legacy {
 .ac-panel { display: flex; flex-direction: column; gap: 18px; }
 .ac-header, .ac-item, .ac-actions, .ac-toolbar, .ac-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ac-header h2 { display: flex; align-items: center; gap: 9px; margin: 0; color: #1d304e; }
@@ -110,4 +111,9 @@
     .ac-user-item { grid-template-columns: 1fr; }
     .ac-user-item .ac-actions { justify-content: flex-start; }
     .ac-user-meta span + span::before { display: none; }
+}
+.ac-perfil-directo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 18px; margin: 18px 0; border: 1px solid #c8d8f4; border-radius: 12px; background: #f0f5ff; }
+.ac-perfil-directo h3 { margin: 5px 0; color: #233d67; }
+.ac-perfil-directo p { margin: 4px 0; color: #4b627e; overflow-wrap: anywhere; }
+
 }

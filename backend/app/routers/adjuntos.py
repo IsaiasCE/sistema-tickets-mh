@@ -422,6 +422,7 @@ def listar_adjuntos(
 def descargar_adjunto(
     ticket_id: int,
     adjunto_id: int,
+    visualizar: bool = False,
     usuario: dict = Depends(
         requerir_password_actualizado
     ),
@@ -475,11 +476,14 @@ def descargar_adjunto(
             detail="Archivo no disponible"
         )
 
+    puede_previsualizar = visualizar and archivo["tipo_mime"] in {
+        "application/pdf", "image/png", "image/jpeg"
+    }
     return FileResponse(
         path=ruta,
         filename=archivo["nombre_original"],
-        media_type="application/octet-stream",
-        content_disposition_type="attachment",
+        media_type=archivo["tipo_mime"] if puede_previsualizar else "application/octet-stream",
+        content_disposition_type="inline" if puede_previsualizar else "attachment",
         headers={
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, no-store"

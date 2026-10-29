@@ -158,6 +158,10 @@ def test_adjunto_interno_protegido(
 
     assert respuesta_tecnico.status_code == 200
     assert respuesta_tecnico.content == contenido_pdf
+    vista_tecnico = cliente.get(ruta_descarga + "?visualizar=true")
+    assert vista_tecnico.status_code == 200
+    assert vista_tecnico.headers["content-type"].startswith("application/pdf")
+    assert "inline" in vista_tecnico.headers["content-disposition"]
 
     # Cambiar a la cuenta del solicitante.
     iniciar_sesion(
@@ -184,6 +188,53 @@ def test_adjunto_interno_protegido(
     respuesta_usuario = cliente.get(ruta_descarga)
 
     assert respuesta_usuario.status_code == 404
+    assert cliente.get(ruta_descarga + "?visualizar=true").status_code == 404
+
+
+def test_subida_publica_y_validaciones_de_archivo(entorno_ticket, monkeypatch, tmp_path):
+    cliente = entorno_ticket["cliente"]
+    ticket_id = entorno_ticket["ticket_id"]
+    monkeypatch.setattr(adjuntos, "CARPETA", tmp_path)
+    iniciar_sesion(cliente, entorno_ticket["solicitante"])
+
+    ruta = f"/api/tickets/{ticket_id}/adjuntos"
+    contenido = b"\x89PNG\r\n\x1a\n" + b"imagen de prueba"
+    subida = cliente.post(
+        ruta, headers=ORIGEN,
+        files={"archivo": ("captura.png", contenido, "image/png")},
+    )
+    assert subida.status_code == 201
+    adjunto_id = subida.json()["adjunto_id"]
+    listado = cliente.get(ruta).json()["adjuntos"]
+    assert any(a["id"] == adjunto_id and a["visibilidad"] == "PUBLICO" for a in listado)
+    assert cliente.get(f"{ruta}/{adjunto_id}").content == contenido
+    vista = cliente.get(f"{ruta}/{adjunto_id}?visualizar=true")
+    assert vista.headers["content-type"].startswith("image/png")
+    assert "inline" in vista.headers["content-disposition"]
+
+    tipo_invalido = cliente.post(
+        ruta, headers=ORIGEN,
+        files={"archivo": ("datos.txt", b"texto", "text/plain")},
+    )
+    assert tipo_invalido.status_code == 415
+
+    demasiado_grande = cliente.post(
+        ruta, headers=ORIGEN,
+        files={"archivo": ("grande.png", b"\x89PNG\r\n\x1a\n" + b"x" * (adjuntos.MAX_BYTES + 1), "image/png")},
+    )
+    assert demasiado_grande.status_code == 413
+
+
+def test_perfil_directo_solo_para_admin(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    usuario_id = entorno_ticket["solicitante"]["id"]
+    iniciar_sesion(cliente, entorno_ticket["solicitante"])
+    assert cliente.get(f"/api/usuarios/{usuario_id}").status_code == 403
+    iniciar_sesion(cliente, entorno_ticket["admin"])
+    perfil = cliente.get(f"/api/usuarios/{usuario_id}")
+    assert perfil.status_code == 200
+    assert perfil.json()["nombre_completo"].startswith("QA USUARIO")
+    assert "password_hash" not in perfil.json()
 
 
 # ==========================================

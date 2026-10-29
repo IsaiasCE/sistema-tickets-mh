@@ -414,12 +414,16 @@ def listar_tickets(
                 t.creado_por_id,
                 t.asignado_a_id,
                 t.creado_en,
-                c.nombre AS categoria
+                c.nombre AS categoria,
+                tecnico.nombre_completo AS tecnico_nombre
 
             FROM tickets t
 
             JOIN categorias c
                 ON c.id = t.categoria_id
+
+            LEFT JOIN usuarios tecnico
+                ON tecnico.id = t.asignado_a_id
 
             {condiciones}
 
@@ -474,6 +478,8 @@ def obtener_ticket(
                 t.prioridad,
                 t.categoria_id,
                 c.nombre AS categoria,
+                solicitante.nombre_completo AS solicitante_nombre,
+                tecnico.nombre_completo AS tecnico_nombre,
                 t.creado_por_id,
                 t.asignado_a_id,
                 t.creado_en,
@@ -484,6 +490,12 @@ def obtener_ticket(
 
             JOIN categorias c
                 ON c.id = t.categoria_id
+
+            JOIN usuarios solicitante
+                ON solicitante.id = t.creado_por_id
+
+            LEFT JOIN usuarios tecnico
+                ON tecnico.id = t.asignado_a_id
 
             WHERE t.id = :ticket_id
               AND {filtro}

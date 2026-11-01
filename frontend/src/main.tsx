@@ -6,6 +6,7 @@ import ThemeToggle from './ThemeToggle.tsx'
 import AppErrorBoundary from './AppErrorBoundary.tsx'
 import './dark-theme.css'
 import './design-system.css'
+import './visual-refresh.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

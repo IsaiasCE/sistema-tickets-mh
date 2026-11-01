@@ -38,15 +38,17 @@ async function obtenerError(respuesta: Response): Promise<string> {
   return `Error HTTP ${respuesta.status}`;
 }
 
+function leerEnlaceAcceso(): AccessLinkData | null {
+  if (!window.location.hash.startsWith("#/acceso?")) return null;
+  const params = new URLSearchParams(window.location.hash.slice("#/acceso?".length));
+  const tipo = params.get("tipo");
+  const token = params.get("token");
+  if (!token || (tipo !== "verificacion" && tipo !== "reset")) return null;
+  return { token, tipo: tipo.toUpperCase() as AccessLinkData["tipo"] };
+}
+
 function App() {
-  const [accessLink] = useState<AccessLinkData | null>(() => {
-    if (!window.location.hash.startsWith("#/acceso?")) return null;
-    const params = new URLSearchParams(window.location.hash.slice("#/acceso?".length));
-    const tipo = params.get("tipo");
-    const token = params.get("token");
-    if (!token || (tipo !== "verificacion" && tipo !== "reset")) return null;
-    return { token, tipo: tipo.toUpperCase() as AccessLinkData["tipo"] };
-  });
+  const [accessLink, setAccessLink] = useState<AccessLinkData | null>(() => leerEnlaceAcceso());
   const [recovering, setRecovering] = useState(false);
   // Usuario que tiene una sesion activa.
   const [usuario, setUsuario] = useState<Usuario | null>(null);
@@ -83,6 +85,15 @@ function App() {
   useEffect(() => {
     if (accessLink) window.history.replaceState(null, "", window.location.pathname + window.location.search);
   }, [accessLink]);
+
+  useEffect(() => {
+    function alCambiarEnlace() {
+      const enlace = leerEnlaceAcceso();
+      if (enlace) setAccessLink(enlace);
+    }
+    window.addEventListener("hashchange", alCambiarEnlace);
+    return () => window.removeEventListener("hashchange", alCambiarEnlace);
+  }, []);
 
   useEffect(() => {
     if (!aviso) return;

@@ -137,11 +137,14 @@ def test_validacion_no_devuelve_secretos(entorno_ticket):
 def test_buzon_local_no_usa_smtp(tmp_path, monkeypatch):
     monkeypatch.setattr(account_links.settings, "email_mode", "file")
     monkeypatch.setattr(account_links.settings, "email_outbox_dir", str(tmp_path))
-    account_links.enviar_enlace("prueba@gmail.com", "VERIFICACION", "token-local-de-prueba")
+    token = "token-local-de-prueba-123456789012345678901234"
+    account_links.enviar_enlace("prueba@gmail.com", "VERIFICACION", token)
     mensajes = list(tmp_path.glob("*.eml"))
     assert len(mensajes) == 1
-    mensaje = Parser(policy=policy.default).parsestr(mensajes[0].read_text(encoding="utf-8"))
-    assert "token-local-de-prueba" in mensaje.get_content()
+    contenido = mensajes[0].read_text(encoding="utf-8")
+    mensaje = Parser(policy=policy.default).parsestr(contenido)
+    assert token in mensaje.get_content()
+    assert any("#/acceso?tipo=verificacion&token=" + token in linea for linea in contenido.splitlines())
     assert mensaje["To"] == "prueba@gmail.com"
 
 

@@ -1,0 +1,73 @@
+/* Refinamiento visual compartido. Los colores funcionales siguen los tokens del tema. */
+.mh-app { letter-spacing: -0.01em; }
+.mh-sidebar { width: 256px; min-width: 256px; }
+.mh-brand { min-height: 88px; padding: 20px; gap: 13px; }
+.mh-brand-logo, .marca-icono {
+  border-radius: 13px;
+  box-shadow: 0 5px 16px rgb(4 20 45 / 18%);
+}
+.mh-brand strong { font-size: 15px; letter-spacing: .05em; }
+.mh-brand span { margin-top: 3px; font-size: 12px; }
+.mh-nav { padding: 18px 12px; }
+.mh-nav-grupo { margin-bottom: 22px; }
+.mh-nav-grupo h2 { margin: 10px 0; font-size: 10px; letter-spacing: .12em; }
+.mh-nav-item { min-height: 43px; margin-bottom: 3px; border-radius: 9px; transition: background-color .16s, color .16s; }
+.mh-nav-item.activo { box-shadow: inset 3px 0 0 #ffc6be; }
+.mh-nav-item:focus-visible, .mh-logout:focus-visible, .mh-cerrar-menu:focus-visible {
+  outline-color: #fff;
+  outline-offset: -3px;
+}
+.mh-sidebar-footer { padding: 18px 16px; }
+.mh-logout { border-color: transparent; font-size: 13px; font-weight: 650; }
+.mh-topbar { min-height: 82px; height: auto; padding-block: 14px; }
+.mh-topbar-caption { font-weight: 650; letter-spacing: .03em; }
+.mh-topbar h1 { font-size: 20px; letter-spacing: -.025em; }
+.mh-content { max-width: 1600px; padding: clamp(20px, 3vw, 40px); }
+.mh-bienvenida { position: relative; overflow: hidden; padding: clamp(28px, 4vw, 46px); border-radius: 18px; }
+.mh-bienvenida::after {
+  content: ""; position: absolute; right: -80px; top: -135px; width: 340px; height: 340px;
+  border: 1px solid rgb(255 255 255 / 16%); border-radius: 50%;
+  box-shadow: 0 0 0 45px rgb(255 255 255 / 4%), 0 0 0 90px rgb(255 255 255 / 3%);
+  pointer-events: none;
+}
+.mh-bienvenida > * { position: relative; z-index: 1; }
+.mh-etiqueta { letter-spacing: .12em; }
+.mh-bienvenida h2 { font-size: clamp(27px, 3vw, 36px); letter-spacing: -.035em; }
+.mh-bienvenida p { margin-bottom: 0; max-width: 510px; }
+.mh-roles span { border: 1px solid rgb(255 255 255 / 18%); border-radius: 999px; }
+.mh-seccion-heading { margin: 34px 0 18px; }
+.mh-seccion-heading h3 { font-size: 20px; letter-spacing: -.025em; }
+.mh-tarjetas { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.mh-tarjeta { min-height: 180px; padding: 22px; box-shadow: 0 4px 16px rgb(19 42 77 / 4%); transition: transform .16s, border-color .16s, box-shadow .16s; }
+.mh-tarjeta:hover { box-shadow: 0 12px 28px rgb(19 42 77 / 10%); transform: translateY(-3px); }
+.mh-tarjeta strong { font-size: 15px; }
+.mh-tarjeta p { font-size: 13px; }
+.mh-tarjeta-flecha { transition: transform .16s; }
+.mh-tarjeta:hover .mh-tarjeta-flecha { transform: translateX(3px); }
+.mh-modulo, .tk-contenedor, .td-panel, .ar-card, .ar-indicador, .ar-filtros {
+  box-shadow: 0 4px 18px rgb(19 42 77 / 4%);
+}
+.tk-contenedor { border-radius: 16px; }
+.tk-encabezado { padding: 28px 30px; }
+.tk-encabezado h2, .ar-encabezado h2 { letter-spacing: -.025em; }
+.tk-filtros { padding: 18px 30px; }
+.contenedor { padding: 28px 18px; }
+.acceso { border-radius: 20px; box-shadow: 0 22px 60px rgb(19 42 77 / 12%); }
+.contenedor h1 { letter-spacing: -.04em; }
+.contenedor input { transition: border-color .16s, box-shadow .16s; }
+.boton-primario { box-shadow: 0 5px 14px rgb(112 35 45 / 20%); }
+@media (max-width: 900px) {
+  .mh-topbar { padding-inline: 20px; }
+  .mh-content { padding: 22px; }
+}
+@media (max-width: 650px) {
+  .mh-sidebar { width: min(256px, 88vw); min-width: 0; }
+  .mh-content { padding: 16px; }
+  .mh-bienvenida { padding: 26px; }
+  .mh-bienvenida::after { right: -220px; }
+  .tk-encabezado, .tk-filtros { padding-inline: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mh-nav-item, .mh-tarjeta, .mh-tarjeta-flecha, .contenedor input { transition: none; }
+  .mh-tarjeta:hover, .mh-tarjeta:hover .mh-tarjeta-flecha { transform: none; }
+}

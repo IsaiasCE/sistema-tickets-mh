@@ -50,9 +50,11 @@ Instalar las dependencias:
 python -m pip install -r requirements.txt
 ```
 
+Para ejecutar también las pruebas de desarrollo, instalar `python -m pip install -r requirements-dev.txt`.
+
 Copiar `.env.example` a `.env` y configurar las credenciales locales de PostgreSQL.
 
-Crear una base de datos vacía llamada `ticketflow`. **Atención:** `database_setup/schema.sql` es en realidad un archivo binario de `pg_dump` con datos; usar `pg_restore` solo si se pretende restaurar ese respaldo completo. Para una instalación nueva, preparar el esquema original y los roles según el entorno antes de marcar el baseline de Alembic. No restaurar ese respaldo sobre una base con datos propios.
+Crear una base de datos vacía llamada `ticketflow`. **Atención:** las copias locales antiguas de `database_setup/schema.sql` son respaldos binarios con datos privados, sin las definiciones del esquema. No permiten crear las tablas en una base vacía y no se incluyen en esta rama. Para una instalación nueva se necesita obtener el esquema original por separado y preparar los roles antes de marcar el baseline de Alembic. No restaurar datos sobre una base con datos propios.
 
 Registrar el baseline existente de Alembic:
 
@@ -127,7 +129,7 @@ Límites: no se calcula tiempo medio de resolución porque la fecha `cerrado_en`
 
 ## Etapa 7.13: centro de notificaciones
 
-Aplicar `python -m alembic upgrade head` desde `backend` en cada base que ya tenga la migración de enlaces de acceso. La migración crea una tabla y un trigger sobre `historial_ticket`; no modifica ni genera avisos para eventos anteriores. El respaldo `backend/database_setup/schema.sql` es un `pg_dump` binario: después de restaurarlo en una base nueva, aplicar las migraciones Alembic pendientes. Nunca restaurarlo sobre una base con datos propios.
+Aplicar `python -m alembic upgrade head` desde `backend` en cada base que ya tenga la migración de enlaces de acceso. La migración crea una tabla y un trigger sobre `historial_ticket`; no modifica ni genera avisos para eventos anteriores. El antiguo respaldo local `backend/database_setup/schema.sql` contiene solo datos y no crea el esquema en una base nueva; se necesita el esquema original por separado. Nunca restaurar esos datos sobre una base con datos propios.
 
 La campana del encabezado muestra avisos privados, contador de no leídas, fecha, enlace al ticket y acciones para marcar uno o todos como leídos. Se actualiza cada 5 segundos mientras la pestaña está visible y al volver a ella. El servidor comprueba la sesión, los roles y el acceso **actual** al ticket; la interfaz vuelve a comprobarlo antes de abrirlo. Los textos de los avisos no contienen mensajes, notas internas, motivos ni respuestas. Las notas internas solo se muestran a quienes conservan permiso interno.
 

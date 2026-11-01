@@ -404,7 +404,7 @@ def crear_usuario(
 
     return {
         "mensaje": ("Usuario creado. Invitación enviada al correo" if settings.email_mode == "smtp"
-                    else "Usuario creado. Enlace guardado en el buzón local de pruebas; no se envió correo real"),
+                    else "Usuario creado. Enlace guardado en el buzón de pruebas"),
         "id": nuevo_id,
         "correo_electronico": correo,
         "rol": datos.rol,
@@ -875,7 +875,7 @@ def restablecer_password(
 
     return {
         "mensaje": ("Enlace enviado al correo asociado" if settings.email_mode == "smtp"
-                    else "Enlace guardado en el buzón local de pruebas; no se envió correo real"),
+                    else "Enlace guardado en el buzón de pruebas"),
         "correo_electronico": usuario["correo_electronico"],
         "tipo": tipo
     }

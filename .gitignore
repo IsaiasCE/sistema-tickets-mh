@@ -1,0 +1,7 @@
+# Respaldos locales de PostgreSQL; pueden contener información privada.
+*.backup
+*.dump
+*.bak
+/ticketflow_backup*.sql
+/ticketflow_respaldo*.sql
+/backend/database_setup/schema.sql

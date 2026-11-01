@@ -341,6 +341,7 @@ export default function Dashboard({
           BARRA LATERAL
           =================================== */}
             <aside
+                id="navegacion-principal"
                 className={`mh-sidebar ${menuAbierto ? "abierto" : ""}`}
             >
                 <div className="mh-brand">
@@ -421,6 +422,8 @@ export default function Dashboard({
                         <button
                             className="mh-menu-btn"
                             aria-label="Abrir menú"
+                            aria-expanded={menuAbierto}
+                            aria-controls="navegacion-principal"
                             onClick={() => setMenuAbierto(true)}
                         >
                             <Menu size={22} />

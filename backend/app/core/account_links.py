@@ -4,6 +4,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from urllib.parse import quote
+from unicodedata import normalize
 
 from fastapi import HTTPException
 from sqlalchemy import text
@@ -28,11 +29,17 @@ def enviar_enlace(correo: str, tipo: str, token: str) -> None:
     mensaje["From"] = settings.email_from
     mensaje["To"] = correo
     mensaje["Subject"] = "Verifica tu correo" if tipo == "VERIFICACION" else "Establece una nueva contraseña"
-    mensaje.set_content(
+    contenido = (
         f"Abre este enlace para {'verificar tu correo y establecer tu contraseña' if tipo == 'VERIFICACION' else 'establecer una nueva contraseña'}:\n\n"
         f"{enlace}\n\nEl enlace vence en {settings.access_link_minutes} minutos y solo se puede usar una vez.\n"
         "Si no esperabas este mensaje, puedes ignorarlo.\n"
     )
+    if settings.email_mode == "file":
+        # Con 7bit el enlace queda íntegro al abrir el .eml en un editor.
+        contenido = normalize("NFKD", contenido).encode("ascii", "ignore").decode("ascii")
+        mensaje.set_content(contenido, cte="7bit")
+    else:
+        mensaje.set_content(contenido)
     entregar(mensaje)
 
 

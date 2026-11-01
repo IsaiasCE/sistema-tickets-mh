@@ -2,8 +2,8 @@
 :root {
   --bg: #F4F7FB; --surface: #FFFFFF; --surface-alt: #EAF0F8;
   --surface-raised: #F9FBFE; --text: #182B45; --text-muted: #53647C;
-  --border: #CAD6E5; --primary: #3159AC; --primary-hover: #24468E;
-  --on-primary: #FFFFFF; --primary-soft: #E7EEFC;
+  --border: #CAD6E5; --primary: #90323C; --primary-hover: #70232D;
+  --on-primary: #FFFFFF; --primary-soft: #F8E9EA;
   --secondary: #5D4FA4; --secondary-soft: #EFEBFA;
   --accent: #0D7075; --accent-soft: #E2F3F2;
   --success: #246F4C; --success-soft: #E6F5EC;
@@ -12,17 +12,17 @@
   --info: #3159AC; --info-soft: #E7EEFC;
   --message-own: #E7EEFC; --message-other: #E6F4F3;
   --message-note: #FFF1D8; --message-solution: #EFEBFA;
-  --chart-1: #3159AC; --chart-2: #0D7075; --chart-3: #5D4FA4;
+  --chart-1: #90323C; --chart-2: #0D7075; --chart-3: #5D4FA4;
   --chart-4: #98600F; --chart-5: #246F4C;
-  --focus: #3159AC; --sidebar: #1B3558; --sidebar-hover: #284A76;
-  --sidebar-active: #3159AC; --sidebar-text: #F4F7FB;
-  --sidebar-muted: #C7D6EB;
+  --focus: #90323C; --sidebar: #54232D; --sidebar-hover: #71313C;
+  --sidebar-active: #90323C; --sidebar-text: #FFF7F6;
+  --sidebar-muted: #F0CED0;
 }
 html[data-theme="dark"] {
   --bg: #101A2A; --surface: #18273B; --surface-alt: #21364F;
   --surface-raised: #1D3047; --text: #F1F5FB; --text-muted: #B6C7DC;
-  --border: #47607B; --primary: #9DBBFF; --primary-hover: #C0D3FF;
-  --on-primary: #10264A; --primary-soft: #233B66;
+  --border: #47607B; --primary: #FFB3B5; --primary-hover: #FFD1CF;
+  --on-primary: #48121C; --primary-soft: #502A36;
   --secondary: #C4B6FF; --secondary-soft: #342B58;
   --accent: #73D1CE; --accent-soft: #183F46;
   --success: #81D3A5; --success-soft: #1C4937;
@@ -31,11 +31,11 @@ html[data-theme="dark"] {
   --info: #9DBBFF; --info-soft: #233B66;
   --message-own: #233B66; --message-other: #183F46;
   --message-note: #543C1E; --message-solution: #342B58;
-  --chart-1: #9DBBFF; --chart-2: #73D1CE; --chart-3: #C4B6FF;
+  --chart-1: #FFB3B5; --chart-2: #73D1CE; --chart-3: #C4B6FF;
   --chart-4: #F2C475; --chart-5: #81D3A5;
-  --focus: #F2C475; --sidebar: #111F33; --sidebar-hover: #243D5A;
-  --sidebar-active: #294B76; --sidebar-text: #F1F5FB;
-  --sidebar-muted: #B6C7DC;
+  --focus: #F2C475; --sidebar: #351A22; --sidebar-hover: #5B2B36;
+  --sidebar-active: #7C3441; --sidebar-text: #FFF5F4;
+  --sidebar-muted: #EBC8CC;
 }
 
 html, body { background: var(--bg); color: var(--text); }

@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AlertCircle, CheckCircle2, RefreshCw, Tags } from "lucide-react";
@@ -20,7 +21,7 @@ export default function CategoriesAdmin() {
     const [cargado, setCargado] = useState(false);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
-    const [aviso, setAviso] = useState("");
+    const [aviso, setAviso] = useAvisoTemporal();
     const [editando, setEditando] = useState<number | null>(null);
     const [nombre, setNombre] = useState("");
     const [descripcion, setDescripcion] = useState("");
@@ -93,6 +94,22 @@ export default function CategoriesAdmin() {
         } finally { setGuardando(false); }
     }
 
+    async function eliminar(categoria: Categoria) {
+        if (!window.confirm(`¿Eliminar la categoría «${categoria.nombre}»?`)) return;
+        setGuardando(true); setError(""); setAviso("");
+        try {
+            const respuesta = await fetch(`/api/categorias/${categoria.id}`, {
+                method: "DELETE", credentials: "same-origin",
+            });
+            if (!respuesta.ok) throw new Error(await errorHttp(respuesta));
+            if (editando === categoria.id) seleccionar(null);
+            setAviso("Categoría eliminada.");
+            setRecarga((n) => n + 1);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudo eliminar la categoría.");
+        } finally { setGuardando(false); }
+    }
+
     const visibles = categorias.filter((categoria) => `${categoria.nombre} ${categoria.descripcion ?? ""}`.toLocaleLowerCase().includes(busqueda.trim().toLocaleLowerCase()));
 
     return <section className="td-panel ca-panel">
@@ -100,7 +117,7 @@ export default function CategoriesAdmin() {
         {error && <p className="td-error-mensaje" role="alert"><AlertCircle size={17} /> {error}</p>}
         {aviso && <p className="td-exito-mensaje" role="status"><CheckCircle2 size={17} /> {aviso}</p>}
         <div className="ca-layout"><div className="ca-main"><div className="ca-toolbar"><div><h3>Categorías registradas <span className="ac-count">{cargado ? categorias.length : cargando ? "…" : "—"}</span></h3><p>{!cargado ? cargando ? "Cargando categorías…" : "Datos no disponibles." : busqueda.trim() ? `${visibles.length} ${visibles.length === 1 ? "coincidencia" : "coincidencias"}` : "Elegí una categoría para editarla o cambiar su estado."}</p></div><input aria-label="Buscar categorías" placeholder="Buscar categoría" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} /></div>
-        {cargando ? <p role="status">Cargando categorías...</p> : visibles.length === 0 ? <p className="ac-empty">{categorias.length ? "No hay categorías que coincidan." : "No hay categorías registradas."}</p> : <div className="ca-lista">{visibles.map((categoria) => <article key={categoria.id} className="ca-item"><div><strong>{categoria.nombre}</strong> <span>{categoria.activo ? "Activa" : "Inactiva"}</span><p>{categoria.descripcion || "Sin descripción"}</p></div><div className="ca-acciones"><button className="td-boton" type="button" onClick={() => seleccionar(categoria)} disabled={guardando}>Editar</button><button className="td-boton" type="button" onClick={() => void cambiarEstado(categoria)} disabled={guardando}>{categoria.activo ? "Desactivar" : "Activar"}</button></div></article>)}</div>}</div>
+        {cargando ? <p role="status">Cargando categorías...</p> : visibles.length === 0 ? <p className="ac-empty">{categorias.length ? "No hay categorías que coincidan." : "No hay categorías registradas."}</p> : <div className="ca-lista">{visibles.map((categoria) => <article key={categoria.id} className="ca-item"><div><strong>{categoria.nombre}</strong> <span>{categoria.activo ? "Activa" : "Inactiva"}</span><p>{categoria.descripcion || "Sin descripción"}</p></div><div className="ca-acciones"><button className="td-boton" type="button" onClick={() => seleccionar(categoria)} disabled={guardando}>Editar</button><button className="td-boton" type="button" onClick={() => void cambiarEstado(categoria)} disabled={guardando}>{categoria.activo ? "Desactivar" : "Activar"}</button><button className="td-boton" type="button" onClick={() => void eliminar(categoria)} disabled={guardando}>Eliminar</button></div></article>)}</div>}</div>
         <form className="ca-form" onSubmit={(e) => void guardar(e)}>
             <h3>{editando === null ? "Nueva categoría" : `Editar categoría #${editando}`}</h3>
             <label htmlFor="ca-nombre">Nombre</label><input id="ca-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} required disabled={guardando} />

@@ -21,6 +21,11 @@
 .ct-formulario textarea { resize: vertical; min-height: 130px; }
 .ct-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 8px; }
 .ct-fila > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-nueva-categoria { display: grid; gap: 8px; }
+.ct-sugerencias { display: flex; flex-wrap: wrap; gap: 6px; }
+.ct-sugerencias small { flex-basis: 100%; }
+.ct-fila .ct-recuperar { align-self: start; margin: 0; }
+.ct-fila .ct-recuperar:disabled { opacity: .55; cursor: not-allowed; }
 .ct-aviso { display: flex; align-items: center; gap: 9px; padding: 13px; margin-bottom: 20px; border-radius: 9px; font-size: 13px; }
 .ct-error { background: #fff1f1; color: #a23535; }
 .ct-exito { background: #eaf7ef; color: #175c3a; flex-wrap: wrap; }

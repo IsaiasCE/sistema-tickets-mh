@@ -366,3 +366,22 @@
 .tk-tabla tbody tr:nth-child(even) { background: #f0f5fc; }
 
 }
+
+/* El impacto se identifica por color y por el texto de la etiqueta. */
+.tk-tabla tbody tr { --tk-impacto-color: var(--text-muted); --tk-impacto-fondo: var(--surface-alt); }
+.tk-tabla tr[data-impacto="CRITICO"] { --tk-impacto-color: var(--danger); --tk-impacto-fondo: var(--danger-soft); }
+.tk-tabla tr[data-impacto="ALTO"] { --tk-impacto-color: #9b400f; --tk-impacto-fondo: #fff0e4; }
+:where(html[data-theme="dark"]) .tk-tabla tr[data-impacto="ALTO"] { --tk-impacto-color: #ffbb8c; --tk-impacto-fondo: #47281b; }
+.tk-tabla tr[data-impacto="MEDIO"] { --tk-impacto-color: var(--warning); --tk-impacto-fondo: var(--warning-soft); }
+.tk-tabla tr[data-impacto="BAJO"] { --tk-impacto-color: var(--info); --tk-impacto-fondo: var(--info-soft); }
+.tk-tabla tr[data-impacto][data-estado="CERRADO"] { --tk-impacto-color: var(--success); --tk-impacto-fondo: var(--success-soft); }
+.tk-tabla tr[data-impacto][data-estado="CANCELADO"] { --tk-impacto-color: var(--text-muted); --tk-impacto-fondo: var(--surface-alt); }
+.tk-tabla tr[data-impacto] > td:first-child { box-shadow: inset 4px 0 var(--tk-impacto-color); }
+.tk-impacto {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--tk-impacto-fondo);
+    color: var(--tk-impacto-color);
+    font-weight: 650;
+}

@@ -11,6 +11,8 @@ type Usuario = {
   id: number;
   nombre_completo: string;
   correo_electronico: string;
+  puesto_nombre?: string | null;
+  area_nombre?: string | null;
   roles: string[];
   debe_cambiar_password: boolean;
 };

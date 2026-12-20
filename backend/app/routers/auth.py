@@ -273,8 +273,10 @@ def completar_enlace(datos: ConfirmacionEnlace, response: Response, db: Session 
 # 2. CONSULTAR MI PERFIL
 @router.get("/me")
 def mi_perfil(
+    response: Response,
     usuario: dict = Depends(obtener_usuario_actual)
 ):
+    response.headers["Cache-Control"] = "no-store"
     return usuario
 
 

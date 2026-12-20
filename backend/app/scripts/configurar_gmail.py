@@ -2,6 +2,7 @@
 
 Ejecutar desde backend: python -m app.scripts.configurar_gmail
 """
+import argparse
 import smtplib
 import ssl
 from email.message import EmailMessage
@@ -16,6 +17,9 @@ ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Configurar Gmail para el sistema de tickets")
+    parser.add_argument("--sin-envio", action="store_true", help="Verificar autenticación sin enviar un correo de prueba")
+    args = parser.parse_args()
     if not ENV_FILE.is_file():
         print("Falta backend/.env. Copiá .env.example y configurá primero PostgreSQL.")
         return
@@ -41,7 +45,8 @@ def main() -> None:
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as smtp:
             smtp.starttls(context=ssl.create_default_context())
             smtp.login(correo, clave)
-            smtp.send_message(prueba)
+            if not args.sin_envio:
+                smtp.send_message(prueba)
     except (OSError, smtplib.SMTPException):
         print("Gmail rechazó la conexión, autenticación o envío. No se cambió la configuración.")
         return
@@ -57,8 +62,13 @@ def main() -> None:
     ):
         set_key(str(ENV_FILE), nombre, valor, quote_mode="always")
 
-    print("Gmail aceptó el correo de prueba y se guardó la configuración en backend/.env.")
-    print("Reiniciá la API para activar el envío real. Revisá también la bandeja de entrada y spam.")
+    if args.sin_envio:
+        print("Gmail aceptó la autenticación y se guardó la configuración en backend/.env; no se envió correo.")
+    else:
+        print("Gmail aceptó el correo de prueba y se guardó la configuración en backend/.env.")
+    print("Reiniciá la API para activar el envío real.")
+    if not args.sin_envio:
+        print("Revisá también la bandeja de entrada y spam.")
     print("Para enlaces fuera de esta computadora, FRONTEND_BASE_URL debe ser una URL HTTPS accesible.")
 
 

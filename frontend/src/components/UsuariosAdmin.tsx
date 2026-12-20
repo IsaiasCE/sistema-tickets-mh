@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createPortal } from "react-dom";
@@ -23,7 +24,7 @@ export default function UsuariosAdmin({ adminId, usuarioSeleccionado = null }: {
     const [loaded, setLoaded] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
+    const [notice, setNotice] = useAvisoTemporal();
     const [search, setSearch] = useState("");
     const [editing, setEditing] = useState<Usuario | null>(null);
     const [perfil, setPerfil] = useState<Usuario | null>(null);
@@ -122,8 +123,8 @@ export default function UsuariosAdmin({ adminId, usuarioSeleccionado = null }: {
         if (!ci || ci.length > 20 || !name || name.length > 150 || !email || email.length > 150 || phone.length > 30) { setError("Revisá los campos obligatorios y sus longitudes."); return; }
         if (form.puesto_id && !post) { setError("Seleccioná un puesto válido."); return; }
         if (post && (!post.activo || !post.area_activa) && (!editing || editing.puesto_id !== post.id)) { setError("El puesto y su área deben estar activos."); return; }
-        const data = { ci, nombre_completo: name, correo_electronico: email, telefono: phone || null, puesto_id: post?.id ?? null };
-        const changes = editing ? Object.fromEntries(Object.entries(data).filter(([key, value]) => editing[key as keyof Usuario] !== value)) : { ...data, rol: form.rol };
+        const data = { nombre_completo: name, correo_electronico: email, telefono: phone || null, puesto_id: post?.id ?? null };
+        const changes = editing ? Object.fromEntries(Object.entries(data).filter(([key, value]) => editing[key as keyof Usuario] !== value)) : { ...data, ci, rol: form.rol };
         if (!Object.keys(changes).length) { setNotice("No hubo cambios."); closeForm(); return; }
         setSaving(true); setError(""); setNotice("");
         try {
@@ -186,13 +187,13 @@ export default function UsuariosAdmin({ adminId, usuarioSeleccionado = null }: {
             <div className="ac-modal-header"><div><span className="ac-eyebrow">Administración de cuentas</span><h2 id="ac-modal-title">{editing ? "Editar usuario" : "Añadir usuario"}</h2><p id="ac-modal-description">{editing ? "Actualizá los datos de esta cuenta." : "Completá los datos para crear una cuenta nueva."}</p></div><button className="ac-close" type="button" aria-label="Cerrar ventana" onClick={closeForm} disabled={saving}><X size={20} /></button></div>
             {error && <p className="td-error-mensaje ac-modal-error" role="alert">{error}</p>}
             <form className="ac-form ac-modal-form" onSubmit={(e) => void save(e)}>
-                <div className="ac-field"><label htmlFor="user-ci">Cédula</label><input ref={firstFieldRef} id="user-ci" value={form.ci} onChange={(e) => update("ci", e.target.value)} maxLength={20} required disabled={saving} /></div>
+                <div className="ac-field"><label htmlFor="user-ci">Cédula{editing ? " (solo lectura)" : ""}</label><input ref={firstFieldRef} id="user-ci" value={form.ci} onChange={(e) => update("ci", e.target.value)} maxLength={20} required readOnly={!!editing} disabled={saving} /></div>
                 <div className="ac-field"><label htmlFor="user-name">Nombre completo</label><input id="user-name" value={form.nombre_completo} onChange={(e) => update("nombre_completo", e.target.value)} maxLength={150} required disabled={saving} /></div>
                 <div className="ac-field"><label htmlFor="user-email">Correo electrónico</label><input id="user-email" type="email" value={form.correo_electronico} onChange={(e) => update("correo_electronico", e.target.value)} maxLength={150} required disabled={saving} /></div>
                 <div className="ac-field"><label htmlFor="user-phone">Teléfono (opcional)</label><input id="user-phone" value={form.telefono} onChange={(e) => update("telefono", e.target.value)} maxLength={30} disabled={saving} /></div>
                 <div className="ac-field"><label htmlFor="user-post">Puesto (opcional)</label><select id="user-post" value={form.puesto_id} onChange={(e) => update("puesto_id", e.target.value)} disabled={saving}><option value="">Sin puesto</option>{posts.filter((p) => (p.activo && p.area_activa) || p.id === editing?.puesto_id).map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.area_nombre}{p.activo && p.area_activa ? "" : " (inactivo)"}</option>)}</select></div>
                 {!editing && <div className="ac-field"><label htmlFor="user-role">Rol inicial</label><select id="user-role" value={form.rol} onChange={(e) => update("rol", e.target.value as Form["rol"])} disabled={saving}><option value="USUARIO">Usuario</option><option value="TECNICO">Técnico</option></select></div>}
-                {editing && <p className="ac-help ac-full">Roles actuales: {editing.roles.join(", ") || "Ninguno"}. Este endpoint no permite cambiarlos.</p>}
+                {editing && <p className="ac-help ac-full">Roles de acceso (solo lectura): {editing.roles.map((rol) => roleLabel[rol] ?? rol).join(", ") || "Ninguno"}.</p>}
                 <div className="ac-actions ac-full ac-modal-footer"><button className="td-boton" type="button" onClick={closeForm} disabled={saving}>Cancelar</button><button className="td-enviar" type="submit" disabled={saving}>{saving ? "Guardando..." : editing ? "Guardar cambios" : "Crear usuario"}</button></div>
             </form>
         </div></div>, document.body)}

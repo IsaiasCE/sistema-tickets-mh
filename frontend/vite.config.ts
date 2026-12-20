@@ -22,6 +22,13 @@ export default defineConfig({
   preview: {
     allowedHosts: [
       "tampa-instant-joel-assist.trycloudflare.com",
+      ...(process.env.CLOUDFLARE_PREVIEW_HOST ? [process.env.CLOUDFLARE_PREVIEW_HOST] : []),
     ],
+    proxy: {
+      "/api": {
+        target: process.env.VITE_API_TARGET || "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+    },
   },
 });

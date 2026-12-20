@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { BriefcaseBusiness, RefreshCw } from "lucide-react";
@@ -17,7 +18,7 @@ export default function PuestosAdmin() {
     const [loaded, setLoaded] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
+    const [notice, setNotice] = useAvisoTemporal();
     const [search, setSearch] = useState("");
     const [areaFilter, setAreaFilter] = useState("");
     const [editing, setEditing] = useState<Puesto | null>(null);

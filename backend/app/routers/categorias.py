@@ -5,6 +5,7 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Response,
     status
 )
 from pydantic import BaseModel, Field, field_validator
@@ -31,12 +32,26 @@ router = APIRouter(
 # ==========================================
 
 def limpiar_nombre(valor: str) -> str:
-    valor = valor.strip()
+    valor = " ".join(valor.split())
 
     if not valor:
         raise ValueError("El nombre no puede estar vacio")
 
     return valor
+
+
+def buscar_nombre_equivalente(db: Session, nombre: str, excluir_id: int | None = None):
+    # Serializa las altas y cambios de nombre sin modificar categorías históricas.
+    db.execute(text("SELECT pg_advisory_xact_lock(1904705202)"))
+    return db.execute(text("""
+        SELECT id, nombre, descripcion, activo
+        FROM categorias
+        WHERE translate(lower(btrim(regexp_replace(nombre, '[[:space:]]+', ' ', 'g'))), 'áéíóúü', 'aeiouu')
+            = translate(lower(:nombre), 'áéíóúü', 'aeiouu')
+          AND (CAST(:excluir AS bigint) IS NULL OR id <> :excluir)
+        ORDER BY activo DESC, id
+        LIMIT 1
+    """), {"nombre": nombre, "excluir": excluir_id}).mappings().first()
 
 
 class CategoriaCrear(BaseModel):
@@ -199,6 +214,22 @@ def listar_todas_categorias(
 # ==========================================
 
 @router.post(
+    "/desde-ticket",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(validar_origen)]
+)
+def crear_categoria_desde_ticket(
+    datos: CategoriaCrear,
+    response: Response,
+    usuario: dict = Depends(requerir_password_actualizado),
+    db: Session = Depends(get_db),
+):
+    if "USUARIO" not in usuario["roles"]:
+        raise HTTPException(status_code=403, detail="Solo los solicitantes pueden crear categorías desde un ticket")
+    return guardar_categoria(datos, usuario["id"], db, respuesta_reutilizacion=response)
+
+
+@router.post(
     "",
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(validar_origen)]
@@ -208,6 +239,21 @@ def crear_categoria(
     admin: dict = Depends(requerir_admin),
     db: Session = Depends(get_db)
 ):
+    return guardar_categoria(datos, admin["id"], db)
+
+
+def guardar_categoria(datos: CategoriaCrear, actor_id: int, db: Session, respuesta_reutilizacion: Response | None = None):
+    existente = buscar_nombre_equivalente(db, datos.nombre)
+    if existente:
+        if respuesta_reutilizacion is not None and existente["activo"]:
+            respuesta_reutilizacion.status_code = status.HTTP_200_OK
+            return {
+                "mensaje": "Se seleccionó una categoría existente.",
+                "categoria": dict(existente),
+            }
+        detalle = ("Ya existe una categoría equivalente desactivada. Consultá al administrador."
+                   if not existente["activo"] else "Ya existe una categoría con ese nombre.")
+        raise HTTPException(status_code=409, detail=detalle)
     try:
         resultado = db.execute(
             text("""
@@ -237,7 +283,7 @@ def crear_categoria(
         # Guardar quien creo la categoria.
         registrar_auditoria(
             db=db,
-            actor_id=admin["id"],
+            actor_id=actor_id,
             categoria_id=categoria["id"],
             accion="CREACION",
             anterior=None,
@@ -258,6 +304,32 @@ def crear_categoria(
             status_code=409,
             detail="Ya existe una categoria con ese nombre"
         )
+
+
+@router.delete("/{categoria_id}", dependencies=[Depends(validar_origen)])
+def eliminar_categoria(
+    categoria_id: int,
+    admin: dict = Depends(requerir_admin),
+    db: Session = Depends(get_db),
+):
+    try:
+        anterior = db.execute(text("""
+            SELECT id, nombre, descripcion, activo FROM categorias WHERE id = :id FOR UPDATE
+        """), {"id": categoria_id}).mappings().first()
+        if anterior is None:
+            raise HTTPException(status_code=404, detail="La categoría no existe")
+        if db.scalar(text("SELECT EXISTS (SELECT 1 FROM tickets WHERE categoria_id = :id)"),
+                     {"id": categoria_id}):
+            raise HTTPException(status_code=409, detail="La categoría tiene tickets asociados. Podés desactivarla.")
+        db.execute(text("DELETE FROM categorias WHERE id = :id"), {"id": categoria_id})
+        registrar_auditoria(db, admin["id"], categoria_id, "ELIMINACION", dict(anterior), None)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if getattr(exc.orig, "sqlstate", None) != "23503":
+            raise
+        raise HTTPException(status_code=409, detail="La categoría tiene tickets asociados. Podés desactivarla.") from exc
+    return {"mensaje": "Categoría eliminada."}
 
 
 # ==========================================
@@ -287,6 +359,8 @@ def actualizar_categoria(
             status_code=422,
             detail="El nombre no puede ser nulo"
         )
+
+    coincidencia = buscar_nombre_equivalente(db, datos.nombre, categoria_id) if datos.nombre else None
 
     # Bloquear la fila mientras se modifica.
     fila = db.execute(
@@ -331,6 +405,9 @@ def actualizar_categoria(
             "mensaje": "No hubo cambios",
             "categoria": anterior
         }
+
+    if nombre != anterior["nombre"] and coincidencia:
+        raise HTTPException(status_code=409, detail="Ya existe una categoría con ese nombre.")
 
     try:
         db.execute(

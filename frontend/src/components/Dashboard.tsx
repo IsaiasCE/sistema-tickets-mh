@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 
 import { useEffect, useState } from "react";
 import {
@@ -71,6 +72,8 @@ type Usuario = {
     id: number;
     nombre_completo: string;
     correo_electronico: string;
+    puesto_nombre?: string | null;
+    area_nombre?: string | null;
     roles: string[];
 };
 
@@ -202,7 +205,7 @@ export default function Dashboard({
         useState<number | null>(null);
     const [usuarioSeleccionado, setUsuarioSeleccionado] = useState<number | null>(null);
 
-    const [confirmacionTicket, setConfirmacionTicket] = useState("");
+    const [confirmacionTicket, setConfirmacionTicket] = useAvisoTemporal();
 
     // Los roles provienen de FastAPI.
     const roles = new Set(usuario.roles);
@@ -556,6 +559,14 @@ export default function Dashboard({
                                 <div>
                                     <span>Correo electrónico</span>
                                     <strong>{usuario.correo_electronico}</strong>
+                                </div>
+                                <div>
+                                    <span>Puesto</span>
+                                    <strong>{usuario.puesto_nombre ?? "Sin puesto asignado"}</strong>
+                                </div>
+                                <div>
+                                    <span>Área</span>
+                                    <strong>{usuario.area_nombre ?? "Sin área asignada"}</strong>
                                 </div>
                                 <div>
                                     <span>Roles asignados</span>

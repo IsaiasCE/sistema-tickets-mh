@@ -419,7 +419,7 @@ export default function TicketsList({
 
                             <tbody>
                                 {ticketsFiltrados.map((ticket) => (
-                                    <tr key={ticket.id}>
+                                    <tr key={ticket.id} data-impacto={ticket.impacto} data-estado={ticket.estado}>
                                         <td>
                                             <div className="tk-ticket-info">
                                                 <div className="tk-icono">
@@ -461,7 +461,7 @@ export default function TicketsList({
                                         </td>}
 
                                         <td>
-                                            {mostrarValor(ticket.impacto)}
+                                            <span className="tk-impacto">{mostrarValor(ticket.impacto)}</span>
                                         </td>
 
                                         <td>

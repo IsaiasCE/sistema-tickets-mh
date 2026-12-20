@@ -1,6 +1,9 @@
 
 import hashlib
+from io import BytesIO
+from uuid import uuid4
 
+from PIL import Image
 from sqlalchemy import text
 
 from app.routers import adjuntos
@@ -198,7 +201,14 @@ def test_subida_publica_y_validaciones_de_archivo(entorno_ticket, monkeypatch, t
     iniciar_sesion(cliente, entorno_ticket["solicitante"])
 
     ruta = f"/api/tickets/{ticket_id}/adjuntos"
-    contenido = b"\x89PNG\r\n\x1a\n" + b"imagen de prueba"
+    falsificada = cliente.post(
+        ruta, headers=ORIGEN,
+        files={"archivo": ("falsa.png", b"\x89PNG\r\n\x1a\ntexto", "image/png")},
+    )
+    assert falsificada.status_code == 415
+    imagen = BytesIO()
+    Image.new("RGB", (16, 16)).save(imagen, format="PNG")
+    contenido = imagen.getvalue()
     subida = cliente.post(
         ruta, headers=ORIGEN,
         files={"archivo": ("captura.png", contenido, "image/png")},
@@ -223,6 +233,54 @@ def test_subida_publica_y_validaciones_de_archivo(entorno_ticket, monkeypatch, t
         files={"archivo": ("grande.png", b"\x89PNG\r\n\x1a\n" + b"x" * (adjuntos.MAX_BYTES + 1), "image/png")},
     )
     assert demasiado_grande.status_code == 413
+
+
+def test_puesto_editado_se_refleja_en_mi_cuenta(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    conexion = entorno_ticket["conexion"]
+    solicitante = entorno_ticket["solicitante"]
+    area = f"Soporte {uuid4().hex}"
+    area_id = conexion.scalar(text("INSERT INTO areas (nombre) VALUES (:nombre) RETURNING id"), {"nombre": area})
+    puestos = {
+        nombre: conexion.scalar(
+            text("INSERT INTO puestos (nombre, area_id) VALUES (:nombre, :area) RETURNING id"),
+            {"nombre": nombre, "area": area_id},
+        )
+        for nombre in ("Asistente", "Coordinador")
+    }
+    ruta = f"/api/usuarios/{solicitante['id']}"
+
+    for nombre, puesto_id in puestos.items():
+        iniciar_sesion(cliente, entorno_ticket["admin"])
+        respuesta = cliente.patch(ruta, headers=ORIGEN, json={"puesto_id": puesto_id})
+        assert respuesta.status_code == 200, respuesta.text
+        assert respuesta.json()["campos_modificados"] == ["puesto_id"]
+        assert cliente.get(ruta).json()["puesto_id"] == puesto_id
+
+        iniciar_sesion(cliente, solicitante)
+        perfil = cliente.get("/api/auth/me")
+        assert perfil.status_code == 200
+        assert perfil.headers["cache-control"] == "no-store"
+        assert perfil.json()["puesto_id"] == puesto_id
+        assert perfil.json()["puesto_nombre"] == nombre
+        assert perfil.json()["area_nombre"] == area
+
+    iniciar_sesion(cliente, entorno_ticket["admin"])
+    assert cliente.patch(ruta, headers=ORIGEN, json={"puesto_id": None}).status_code == 200
+    iniciar_sesion(cliente, solicitante)
+    perfil = cliente.get("/api/auth/me").json()
+    assert perfil["puesto_id"] is None and perfil["puesto_nombre"] is None and perfil["area_nombre"] is None
+
+
+def test_admin_no_puede_editar_ci(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    usuario_id = entorno_ticket["solicitante"]["id"]
+    iniciar_sesion(cliente, entorno_ticket["admin"])
+    ruta = f"/api/usuarios/{usuario_id}"
+    antes = cliente.get(ruta).json()
+    respuesta = cliente.patch(ruta, headers=ORIGEN, json={"ci": "99999999"})
+    assert respuesta.status_code == 422
+    assert cliente.get(ruta).json() == antes
 
 
 def test_perfil_directo_solo_para_admin(entorno_ticket):

@@ -6,6 +6,11 @@ import "./CreateTicket.css";
 import { extraerTicketCreado } from "./ticketResponse";
 
 type Categoria = { id: number; nombre: string; descripcion: string | null };
+
+function normalizarCategoria(nombre: string) {
+    return nombre.trim().replace(/\s+/g, " ").toLowerCase()
+        .normalize("NFC").replace(/[áéíóúü]/g, (letra) => "aeiouu"["áéíóúü".indexOf(letra)]);
+}
 type Props = {
     onCreado: (ticketId: number, numero: string | null) => void;
     onVerTickets: () => void;
@@ -42,6 +47,9 @@ export default function CreateTicket({ onCreado, onVerTickets, usuarioId }: Prop
     const [categoriaId, setCategoriaId] = useState(borrador.categoriaId ?? "");
     const [impacto, setImpacto] = useState(borrador.impacto ?? "");
     const [categorias, setCategorias] = useState<Categoria[]>([]);
+    const [mostrarNuevaCategoria, setMostrarNuevaCategoria] = useState(false);
+    const [nuevaCategoria, setNuevaCategoria] = useState("");
+    const [guardandoCategoria, setGuardandoCategoria] = useState(false);
     const [cargando, setCargando] = useState(true);
     const [enviando, setEnviando] = useState(false);
     const [error, setError] = useState("");
@@ -52,6 +60,18 @@ export default function CreateTicket({ onCreado, onVerTickets, usuarioId }: Prop
     const [avisoCreacion, setAvisoCreacion] = useState("");
     const [sesionCaducada, setSesionCaducada] = useState(false);
     const envioEnCurso = useRef(false);
+    const nombreBuscado = normalizarCategoria(nuevaCategoria);
+    const categoriaEquivalente = categorias.find((categoria) => normalizarCategoria(categoria.nombre) === nombreBuscado);
+    const sugerencias = nombreBuscado.length >= 2 ? categorias.filter((categoria) =>
+        normalizarCategoria(categoria.nombre).includes(nombreBuscado)
+    ).slice(0, 5) : [];
+
+    function seleccionarCategoria(categoria: Categoria) {
+        setCategoriaId(String(categoria.id));
+        setNuevaCategoria("");
+        setMostrarNuevaCategoria(false);
+        setError("");
+    }
 
     useEffect(() => {
         if (creado) return;
@@ -91,9 +111,37 @@ export default function CreateTicket({ onCreado, onVerTickets, usuarioId }: Prop
         return () => controller.abort();
     }, [recarga]);
 
+    async function crearCategoria() {
+        const nombre = nuevaCategoria.trim();
+        if (!nombre || guardandoCategoria || enviando) return;
+        if (categoriaEquivalente) {
+            seleccionarCategoria(categoriaEquivalente);
+            return;
+        }
+        setGuardandoCategoria(true);
+        setError("");
+        try {
+            const respuesta = await fetch("/api/categorias/desde-ticket", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nombre }),
+            });
+            if (!respuesta.ok) throw new Error(await mensajeError(respuesta));
+            const { categoria } = await respuesta.json() as { categoria: Categoria };
+            setCategorias((lista) => [...lista.filter((item) => item.id !== categoria.id), categoria]
+                .sort((a, b) => a.nombre.localeCompare(b.nombre)));
+            seleccionarCategoria(categoria);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "No se pudo crear la categoría.");
+        } finally {
+            setGuardandoCategoria(false);
+        }
+    }
+
     async function crearTicket(evento: FormEvent<HTMLFormElement>) {
         evento.preventDefault();
-        if (envioEnCurso.current || enviando || creado || resultadoIncierto || avisoCreacion || sesionCaducada) return;
+        if (envioEnCurso.current || enviando || guardandoCategoria || creado || resultadoIncierto || avisoCreacion || sesionCaducada) return;
         setError("");
 
         const tituloLimpio = titulo.trim();
@@ -212,6 +260,31 @@ export default function CreateTicket({ onCreado, onVerTickets, usuarioId }: Prop
                             <option value="">{cargando ? "Cargando categorías..." : "Seleccioná una categoría"}</option>
                             {categorias.map((categoria) => <option key={categoria.id} value={categoria.id}>{categoria.nombre}</option>)}
                         </select>
+                        <button type="button" className="ct-recuperar" aria-expanded={mostrarNuevaCategoria}
+                            aria-controls="ct-nueva-categoria" disabled={cargando || !!errorCategorias || enviando || guardandoCategoria || !!creado}
+                            onClick={() => setMostrarNuevaCategoria((visible) => !visible)}>
+                            {mostrarNuevaCategoria ? "Cancelar nueva categoría" : "Crear otra categoría"}
+                        </button>
+                        {mostrarNuevaCategoria && <div id="ct-nueva-categoria" className="ct-nueva-categoria">
+                            <label htmlFor="ct-nombre-categoria">Nombre de la nueva categoría</label>
+                            <input id="ct-nombre-categoria" value={nuevaCategoria} maxLength={120}
+                                disabled={guardandoCategoria || enviando || !!creado}
+                                onChange={(evento) => setNuevaCategoria(evento.target.value)}
+                                onKeyDown={(evento) => {
+                                    if (evento.key === "Enter") {
+                                        evento.preventDefault();
+                                        void crearCategoria();
+                                    }
+                                }} />
+                            {sugerencias.length > 0 && <div className="ct-sugerencias">
+                                <small>Categorías existentes</small>
+                                {sugerencias.map((categoria) => <button type="button" className="ct-recuperar"
+                                    key={categoria.id} disabled={guardandoCategoria || enviando || !!creado}
+                                    onClick={() => seleccionarCategoria(categoria)}>Usar {categoria.nombre}</button>)}
+                            </div>}
+                            <button type="button" className="ct-recuperar" disabled={!nombreBuscado || guardandoCategoria || enviando || !!creado}
+                                onClick={() => void crearCategoria()}>{guardandoCategoria ? "Guardando…" : categoriaEquivalente ? "Usar categoría existente" : "Guardar y seleccionar"}</button>
+                        </div>}
                     </div>
                     <div>
                         <label htmlFor="ct-impacto">Impacto</label>
@@ -226,7 +299,7 @@ export default function CreateTicket({ onCreado, onVerTickets, usuarioId }: Prop
                 </div>
                 {!cargando && !errorCategorias && categorias.length === 0 &&
                     <p className="ct-sin-categorias" role="status">No hay categorías disponibles para crear un ticket.</p>}
-                <button className="ct-enviar" type="submit" disabled={cargando || !!errorCategorias || categorias.length === 0 || enviando || !!creado || resultadoIncierto || !!avisoCreacion || sesionCaducada}>
+                <button className="ct-enviar" type="submit" disabled={cargando || !!errorCategorias || categorias.length === 0 || enviando || guardandoCategoria || !!creado || resultadoIncierto || !!avisoCreacion || sesionCaducada}>
                     {enviando ? <RefreshCw size={18} className="ct-girando" /> : <CheckCircle2 size={18} />}
                     {enviando ? "Creando ticket..." : "Crear ticket"}
                 </button>

@@ -86,9 +86,14 @@ def obtener_usuario_actual(
                 u.id,
                 u.nombre_completo,
                 u.correo_electronico,
-                u.debe_cambiar_password
+                u.debe_cambiar_password,
+                u.puesto_id,
+                p.nombre AS puesto_nombre,
+                a.nombre AS area_nombre
             FROM sesiones_usuario s
             JOIN usuarios u ON u.id = s.usuario_id
+            LEFT JOIN puestos p ON p.id = u.puesto_id
+            LEFT JOIN areas a ON a.id = p.area_id
             WHERE s.token_hash = :token_hash
               AND s.revocado_en IS NULL
               AND s.expira_en > NOW()

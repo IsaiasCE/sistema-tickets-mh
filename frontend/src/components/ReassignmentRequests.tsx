@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 import { useEffect, useState } from "react";
 import useAutoRefresh from "../useAutoRefresh";
 import type { FormEvent } from "react";
@@ -29,7 +30,7 @@ export default function ReassignmentRequests({ onAbrirTicket, ticketId, tecnicoA
     const [cargando, setCargando] = useState(true);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
-    const [aviso, setAviso] = useState("");
+    const [aviso, setAviso] = useAvisoTemporal();
     const [seleccionada, setSeleccionada] = useState<number | null>(null);
     const [decision, setDecision] = useState<"APROBADA" | "RECHAZADA">("APROBADA");
     const [tecnicoId, setTecnicoId] = useState("");

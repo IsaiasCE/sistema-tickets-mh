@@ -77,6 +77,28 @@ python -m uvicorn app.main:app --reload
 
 Documentación interactiva: `http://127.0.0.1:8000/docs`.
 
+## Acceso temporal desde Internet con Cloudflare
+
+Para pruebas se puede publicar la aplicación mediante un Quick Tunnel gratuito. Se necesita PostgreSQL en ejecución, el backend configurado en `backend/.env`, las dependencias de Python y Node ya instaladas y `cloudflared.exe` en `backend/storage/tools/`. Descarga el ejecutable de 64 bits desde la [página oficial de Cloudflare](https://developers.cloudflare.com/tunnel/downloads/) y guárdalo con ese nombre. La carpeta `storage` está excluida de Git.
+
+Desde la raíz del proyecto, ejecutar:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-tunel-pruebas.ps1
+```
+
+El script compila el frontend y muestra una dirección HTTPS temporal. Mantener la ventana abierta; `Ctrl+C` detiene los procesos del túnel. La dirección cambia cada vez que se inicia. Se usan los puertos locales 8001 y 4180 y la base configurada en `backend/.env`; las modificaciones realizadas desde Internet afectan esa base. El acceso a la aplicación sigue requiriendo sus credenciales. El correo se configura temporalmente en modo `file` y se guarda en el buzón local de pruebas.
+
+El túnel usa cookies seguras y autoriza únicamente el origen público generado. Cualquier persona con la dirección puede llegar a la pantalla de acceso. Cloudflare destina Quick Tunnels a desarrollo y pruebas, sin garantía de disponibilidad; para una dirección estable y uso productivo se requiere otra configuración. El equipo y PostgreSQL deben permanecer encendidos.
+
+Para habilitar Gmail, configurar primero el remitente desde `backend` con `python -m app.scripts.configurar_gmail --sin-envio`. El asistente verifica la autenticación y no envía un mensaje de prueba. Después, detener el túnel anterior y ejecutar desde la raíz:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\iniciar-tunel-pruebas.ps1 -CorreoReal
+```
+
+Esta opción inicia el procesador de correos y entrega los trabajos pendientes elegibles; revisarlos con `python -m app.scripts.enviar_correos_tickets --status` antes de usarla. La dirección HTTPS temporal se usa para los enlaces de esa sesión. Detener el túnel también detiene el procesador.
+
 ## Pruebas
 
 Las pruebas utilizan una base independiente llamada `ticketflow_test`. Esta base debe crearse y recibir el esquema SQL antes de ejecutar pytest.

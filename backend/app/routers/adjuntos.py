@@ -15,6 +15,8 @@ from fastapi import (
     status
 )
 from fastapi.responses import FileResponse
+from PIL import Image
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -34,6 +36,8 @@ router = APIRouter(
 
 MAX_BYTES = 10 * 1024 * 1024
 CHUNK_SIZE = 1024 * 1024
+MAX_PIXELES = 24_000_000
+MAX_LADO = 8192
 
 CARPETA = (
     BASE_DIR / settings.attachment_storage_dir
@@ -59,6 +63,24 @@ def identificar_tipo(datos: bytes):
         return "image/jpeg"
 
     return None
+
+
+def validar_imagen(ruta: Path, tipo: str):
+    formato = "PNG" if tipo == "image/png" else "JPEG"
+    try:
+        with Image.open(ruta, formats=[formato]) as imagen:
+            ancho, alto = imagen.size
+            if max(ancho, alto) > MAX_LADO or ancho * alto > MAX_PIXELES:
+                raise HTTPException(status_code=413, detail="La imagen supera 8192 píxeles por lado o 24 megapíxeles")
+            if getattr(imagen, "is_animated", False):
+                raise HTTPException(status_code=415, detail="Solo se permiten imágenes estáticas")
+            imagen.verify()
+        with Image.open(ruta, formats=[formato]) as imagen:
+            imagen.load()
+    except Image.DecompressionBombError as exc:
+        raise HTTPException(status_code=413, detail="La imagen supera el tamaño permitido") from exc
+    except (OSError, SyntaxError, ValueError) as exc:
+        raise HTTPException(status_code=415, detail="La imagen no es válida o está dañada") from exc
 
 
 def obtener_ruta_segura(clave: str) -> Path:
@@ -252,6 +274,9 @@ async def subir_adjunto(
                 status_code=422,
                 detail="Archivo vacio"
             )
+
+        if tipo.startswith("image/"):
+            await run_in_threadpool(validar_imagen, temporal, tipo)
 
         # Volver a comprobar permisos justo antes
         # de guardar el archivo definitivamente.

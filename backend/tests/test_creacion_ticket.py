@@ -68,3 +68,42 @@ def test_tecnico_sin_rol_usuario_no_crea_ticket(entorno_ticket):
     )
 
     assert respuesta.status_code == 403
+
+
+def test_categoria_de_solicitante_y_moderacion(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    ruta = "/api/categorias/desde-ticket"
+    datos = {"nombre": "Categoría propuesta para la prueba"}
+    iniciar_sesion(cliente, entorno_ticket["tecnico"])
+    assert cliente.post(ruta, headers=ORIGEN, json=datos).status_code == 403
+
+    iniciar_sesion(cliente, entorno_ticket["solicitante"])
+    creada = cliente.post(ruta, headers=ORIGEN, json=datos)
+    assert creada.status_code == 201
+    categoria = creada.json()["categoria"]
+    assert categoria["activo"]
+    equivalente = cliente.post(ruta, headers=ORIGEN, json={"nombre": " CATEGORIA   propuesta para la prueba "})
+    assert equivalente.status_code == 200
+    assert equivalente.json()["categoria"]["id"] == categoria["id"]
+    ruta_categoria = f"/api/categorias/{categoria['id']}"
+    assert cliente.delete(ruta_categoria, headers=ORIGEN).status_code == 403
+    usada = cliente.post("/api/tickets", headers=ORIGEN, json={
+        "titulo": "Ticket con categoría propuesta",
+        "descripcion": "Prueba de creación con una categoría nueva",
+        "impacto": "ALTO",
+        "categoria_id": categoria["id"],
+    })
+    assert usada.status_code == 201
+    otra = cliente.post(ruta, headers=ORIGEN, json={"nombre": "Otra categoría de prueba"})
+    assert otra.status_code == 201
+
+    iniciar_sesion(cliente, entorno_ticket["admin"])
+    assert cliente.delete(ruta_categoria, headers=ORIGEN).status_code == 409
+    assert cliente.patch(f"{ruta_categoria}/estado", headers=ORIGEN, json={"activo": False}).status_code == 200
+    iniciar_sesion(cliente, entorno_ticket["solicitante"])
+    assert cliente.post(ruta, headers=ORIGEN, json=datos).status_code == 409
+    iniciar_sesion(cliente, entorno_ticket["admin"])
+    sin_uso = otra.json()["categoria"]["id"]
+    assert cliente.delete(f"/api/categorias/{sin_uso}", headers=ORIGEN).status_code == 200
+    visibles = {item["id"] for item in cliente.get("/api/categorias").json()["categorias"]}
+    assert categoria["id"] not in visibles and sin_uso not in visibles

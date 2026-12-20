@@ -1,3 +1,5 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
+import ArchivosSeleccionados from "./ArchivosSeleccionados";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -164,7 +166,7 @@ export default function TicketDetail({
     const [subiendoArchivos, setSubiendoArchivos] = useState(false);
     const [progresoArchivo, setProgresoArchivo] = useState(0);
     const [errorArchivo, setErrorArchivo] = useState("");
-    const [avisoArchivo, setAvisoArchivo] = useState("");
+    const [avisoArchivo, setAvisoArchivo] = useAvisoTemporal();
 
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
@@ -195,7 +197,7 @@ export default function TicketDetail({
     const [comentarioDecision, setComentarioDecision] = useState("");
     const [guardandoSolucion, setGuardandoSolucion] = useState(false);
     const [errorSolucion, setErrorSolucion] = useState("");
-    const [avisoSolucion, setAvisoSolucion] = useState("");
+    const [avisoSolucion, setAvisoSolucion] = useAvisoTemporal();
 
 
 
@@ -216,7 +218,7 @@ export default function TicketDetail({
 
     // Notificaciones del formulario.
     const [errorMensaje, setErrorMensaje] = useState("");
-    const [avisoMensaje, setAvisoMensaje] = useState("");
+    const [avisoMensaje, setAvisoMensaje] = useAvisoTemporal();
 
     function validarArchivos(archivos: File[]): string | null {
         for (const archivo of archivos) {
@@ -950,7 +952,10 @@ export default function TicketDetail({
                             onChange={(evento) => { setArchivosTicket(Array.from(evento.target.files ?? [])); evento.currentTarget.value = ""; }}
                             disabled={subiendoArchivos || enviandoMensaje} />
                         <small>PDF, PNG o JPG · hasta 10 MB por archivo. Para un archivo interno, adjuntalo a una nota interna.</small>
-                        {archivosTicket.map((archivo) => <small key={`${archivo.name}-${archivo.lastModified}`}>{archivo.name} · {formatearTamano(archivo.size)}</small>)}
+                        <ArchivosSeleccionados archivos={archivosTicket}
+                            bloqueado={subiendoArchivos || enviandoMensaje}
+                            formatearTamano={formatearTamano}
+                            onQuitar={(indice) => setArchivosTicket((lista) => lista.filter((_, i) => i !== indice))} />
                         <button className="td-enviar" type="submit" disabled={subiendoArchivos || archivosTicket.length === 0}>Subir archivos</button>
                     </form>
                 )}
@@ -1178,7 +1183,16 @@ export default function TicketDetail({
                                     onChange={(evento) => { setArchivosMensaje(Array.from(evento.target.files ?? [])); evento.currentTarget.value = ""; }}
                                     disabled={enviandoMensaje || subiendoArchivos || mensajePendienteId !== null} />
                                 <small>PDF, PNG o JPG · hasta 10 MB por archivo. {visibilidadMensaje === "INTERNO" ? "Solo el personal autorizado podrá verlos." : "El archivo será público en el ticket."}</small>
-                                {archivosMensaje.map((archivo) => <small key={`${archivo.name}-${archivo.lastModified}`}>{archivo.name} · {formatearTamano(archivo.size)}</small>)}
+                                <ArchivosSeleccionados archivos={archivosMensaje}
+                                    bloqueado={enviandoMensaje || subiendoArchivos}
+                                    formatearTamano={formatearTamano}
+                                    onQuitar={(indice) => {
+                                        setArchivosMensaje((lista) => lista.filter((_, i) => i !== indice));
+                                        if (archivosMensaje.length === 1 && mensajePendienteId !== null) {
+                                            setMensajePendienteId(null);
+                                            setErrorArchivo("");
+                                        }
+                                    }} />
                             </div>}
                             {errorArchivo && mensajePendienteId !== null && <p className="td-error-mensaje" role="alert">El mensaje se guardó. {errorArchivo}</p>}
                             {mensajePendienteId !== null && archivosMensaje.length > 0 && (

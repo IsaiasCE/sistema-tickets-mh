@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Flag, UserRound } from "lucide-react";
@@ -32,7 +33,7 @@ export default function AdminTicketActions({ ticketId, estado, prioridad, asigna
     const [tecnicoId, setTecnicoId] = useState("");
     const [guardando, setGuardando] = useState<"prioridad" | "asignacion" | null>(null);
     const [error, setError] = useState("");
-    const [aviso, setAviso] = useState("");
+    const [aviso, setAviso] = useAvisoTemporal();
     const finalizado = estado === "CERRADO" || estado === "CANCELADO";
     const asignacionInicial = estado === "NUEVO" && asignadoAId === null;
     const tecnicoActual = tecnicos.find((item) => item.id === asignadoAId);

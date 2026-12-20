@@ -427,7 +427,15 @@ def listar_tickets(
 
             {condiciones}
 
-            ORDER BY t.creado_en DESC, t.id DESC
+            ORDER BY CASE
+                WHEN t.estado = 'CANCELADO' THEN 6
+                WHEN t.estado = 'CERRADO' THEN 5
+                WHEN t.impacto = 'CRITICO' THEN 0
+                WHEN t.impacto = 'ALTO' THEN 1
+                WHEN t.impacto = 'MEDIO' THEN 2
+                WHEN t.impacto = 'BAJO' THEN 3
+                ELSE 4
+            END, t.creado_en DESC, t.id DESC
 
             LIMIT :limite
             OFFSET :desplazamiento

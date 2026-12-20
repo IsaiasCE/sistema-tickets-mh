@@ -79,12 +79,7 @@ class EstadoUsuario(BaseModel):
 # ==========================================
 
 class UsuarioActualizar(BaseModel):
-
-    ci: str | None = Field(
-        default=None,
-        min_length=1,
-        max_length=20
-    )
+    model_config = {"extra": "forbid"}
 
     nombre_completo: str | None = Field(
         default=None,
@@ -104,7 +99,7 @@ class UsuarioActualizar(BaseModel):
         gt=0
     )
 
-    @field_validator("ci", "nombre_completo")
+    @field_validator("nombre_completo")
     @classmethod
     def limpiar_campos(cls, valor):
         if valor is None:
@@ -581,7 +576,6 @@ def actualizar_usuario(
 
     # Estos campos no pueden quedar en NULL.
     obligatorios = (
-        "ci",
         "nombre_completo",
         "correo_electronico"
     )
@@ -704,7 +698,6 @@ def actualizar_usuario(
             text("""
                 UPDATE usuarios
                 SET
-                    ci = :ci,
                     nombre_completo = :nombre,
                     correo_electronico = :correo,
                     telefono = :telefono,
@@ -713,7 +706,6 @@ def actualizar_usuario(
                 WHERE id = :id
             """),
             {
-                "ci": nuevo["ci"],
                 "nombre": nuevo["nombre_completo"],
                 "correo": nuevo["correo_electronico"],
                 "telefono": nuevo["telefono"],

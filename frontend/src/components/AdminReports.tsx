@@ -55,7 +55,7 @@ export default function AdminReports() {
     const [datos, setDatos] = useState<Resumen | null>(null);
     const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
-    const [descargando, setDescargando] = useState<"resumen" | "detalle" | null>(null);
+    const [descargando, setDescargando] = useState<string | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -95,11 +95,11 @@ export default function AdminReports() {
         setRevision((actual) => actual + 1);
     }
 
-    async function descargar(tipo: "resumen" | "detalle") {
-        setDescargando(tipo);
+    async function descargar(tipo: "resumen" | "detalle", formato: "csv" | "pdf" = "csv") {
+        setDescargando(`${tipo}.${formato}`);
         setError("");
         try {
-            const respuesta = await fetch(`/api/reportes/exportar/${tipo}.csv?${parametrosDe(aplicados)}`, { credentials: "same-origin" });
+            const respuesta = await fetch(`/api/reportes/exportar/${tipo}.${formato}?${parametrosDe(aplicados)}`, { credentials: "same-origin" });
             if (!respuesta.ok) {
                 const datos = await respuesta.json().catch(() => null);
                 throw new Error(typeof datos?.detail === "string" ? datos.detail : `No se pudo descargar el reporte (HTTP ${respuesta.status}).`);
@@ -108,7 +108,7 @@ export default function AdminReports() {
             const url = URL.createObjectURL(archivo);
             const enlace = document.createElement("a");
             enlace.href = url;
-            enlace.download = `reporte_${tipo}_tickets.csv`;
+            enlace.download = `reporte_${tipo}_tickets.${formato}`;
             document.body.appendChild(enlace);
             enlace.click();
             enlace.remove();
@@ -136,9 +136,16 @@ export default function AdminReports() {
         <p className="ar-nota"><CalendarDays size={14} /> Las fechas filtran la creación del ticket. Sin fechas se incluye todo el historial.</p>
 
         <div className="ar-descargas" aria-label="Descargar reporte">
-            <div><h3>Descargar reporte</h3><p>Archivos CSV compatibles con Excel, con los filtros aplicados y todos los tickets del resultado.</p></div>
-            <button type="button" disabled={!!descargando} onClick={() => void descargar("resumen")}><Download size={16} /> {descargando === "resumen" ? "Descargando…" : "Resumen CSV"}</button>
-            <button type="button" disabled={!!descargando} onClick={() => void descargar("detalle")}><Download size={16} /> {descargando === "detalle" ? "Descargando…" : "Detalle CSV"}</button>
+            <div><h3>Descargar reporte</h3><p>PDF o CSV con los filtros aplicados. El detalle en PDF admite hasta 2.000 tickets.</p></div>
+            {(["pdf", "csv"] as const).flatMap((formato) =>
+                (["resumen", "detalle"] as const).map((tipo) =>
+                    <button key={`${tipo}.${formato}`} type="button" disabled={!!descargando}
+                        onClick={() => void descargar(tipo, formato)}>
+                        <Download size={16} /> {descargando === `${tipo}.${formato}`
+                            ? "Descargando…" : `${tipo === "resumen" ? "Resumen" : "Detalle"} ${formato.toUpperCase()}`}
+                    </button>
+                )
+            )}
         </div>
 
         {error && <div className="ar-error" role="alert"><AlertCircle size={18} /> {error}</div>}

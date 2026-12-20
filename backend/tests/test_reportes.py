@@ -71,6 +71,21 @@ def test_exportaciones_solo_admin_y_filtros(entorno_ticket):
             assert "@" not in respuesta.text  # El detalle no exporta correos.
 
 
+def test_exportaciones_pdf(entorno_ticket):
+    cliente = entorno_ticket["cliente"]
+    for tipo in ("resumen", "detalle"):
+        url = f"/api/reportes/exportar/{tipo}.pdf"
+        iniciar_sesion(cliente, entorno_ticket["solicitante"])
+        assert cliente.get(url).status_code == 403
+        iniciar_sesion(cliente, entorno_ticket["admin"])
+        respuesta = cliente.get(url, params={"estado": "ASIGNADO"})
+        assert respuesta.status_code == 200
+        assert respuesta.headers["content-type"] == "application/pdf"
+        assert f'reporte_{tipo}_tickets.pdf' in respuesta.headers["content-disposition"]
+        assert respuesta.content.startswith(b"%PDF-")
+        assert cliente.get(url, params={"estado": "INEXISTENTE"}).status_code == 422
+
+
 def test_exportacion_valida_y_neutraliza_formula(entorno_ticket):
     cliente = entorno_ticket["cliente"]
     iniciar_sesion(cliente, entorno_ticket["admin"])

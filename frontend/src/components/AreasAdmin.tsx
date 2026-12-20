@@ -1,3 +1,4 @@
+import { useAvisoTemporal } from "../useAvisoTemporal";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Building2, RefreshCw } from "lucide-react";
@@ -13,7 +14,7 @@ export default function AreasAdmin() {
     const [loaded, setLoaded] = useState(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
-    const [notice, setNotice] = useState("");
+    const [notice, setNotice] = useAvisoTemporal();
     const [search, setSearch] = useState("");
     const [editing, setEditing] = useState<Area | null>(null);
     const [name, setName] = useState("");

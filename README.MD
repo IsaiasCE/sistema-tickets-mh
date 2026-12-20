@@ -1,4 +1,4 @@
-# Sistema de Tickets — Martínez Hnos.
+# Sistema de Tickets — A. MARTÍNEZ e HIJOS S.A.C.
 
 Sistema web de gestión de incidencias y solicitudes de soporte técnico, desarrollado para organizar, asignar, atender y auditar tickets de soporte.
 
